@@ -60,9 +60,13 @@ CT_Skull_Stripper_mask <- function(
   res = CT_Skull_Stripper(
     ..., robust = robust,
     maskfile = maskfile)
+  # FSL may write the mask with another extension than maskfile has
+  maskfile = ich_written_nifti(maskfile)
   if (retimg) {
     mask = readnii(maskfile,
                    reorient = reorient)
+  } else {
+    mask = maskfile
   }
   L = list(ss_image = res,
            mask = mask)

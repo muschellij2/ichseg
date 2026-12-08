@@ -18,7 +18,7 @@ A list with 7 elements, which are:
 smoothed_logistic_cutoffs
 }
 \description{
-A list containing the logistic model cutoffs  
+A list containing the logistic model cutoffs
 for predicting ICH after smoothing and other factors for
 prediction.
 }

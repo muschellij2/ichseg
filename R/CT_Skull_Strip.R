@@ -14,10 +14,10 @@
 #' a temporary directory and not be retrieved.
 #' @param retimg (logical) return image of class nifti
 #' @param reorient (logical) If retimg, should file be reoriented when read in?
-#' Passed to \code{\link{readNIfTI}}.
+#' Passed to \code{\link[oro.nifti]{readNIfTI}}.
 #' @param intern (logical) pass to \code{\link{system}}
-#' @param betcmd (character) bet command to be used, see \code{\link{fslbet}}
-#' @param opts (character) additional options to \code{\link{fslbet}}
+#' @param betcmd (character) bet command to be used, see \code{\link[fslr]{fslbet}}
+#' @param opts (character) additional options to \code{\link[fslr]{fslbet}}
 #' @param presmooth (logical) indicator if pre-smoothing should be
 #' done before BET
 #' @param remask (logical) Mask the smoothed image with HU mask from initial
@@ -25,13 +25,13 @@
 #' @param refill (logical) indicator to post-smooth mask and then fill
 #' @param refill.thresh (numeric) Value to threshold post-smoothed mask
 #' @param sigma (integer) size of Gaussian kernel passed to
-#' \code{\link{fslsmooth}} if \code{presmooth} is \code{TRUE}
+#' \code{\link[fslr]{fslsmooth}} if \code{presmooth} is \code{TRUE}
 #' @param lthresh (default: 0) Lower value to threshold CT
-#' \code{\link{fslthresh}}
+#' \code{\link[fslr]{fslthresh}}
 #' @param uthresh (default: 100) Upper value to threshold CT
-#' \code{\link{fslthresh}}
+#' \code{\link[fslr]{fslthresh}}
 #' @param verbose (logical) Should diagnostic output be printed?
-#' @param ... additional arguments passed to \code{\link{fslbet}}.
+#' @param ... additional arguments passed to \code{\link[fslr]{fslbet}}.
 #' @param smooth_before_threshold Should the image be smoothed before
 #' thresholding?  This can be useful for bone-window scans.
 #'
@@ -295,6 +295,10 @@ CT_Skull_Strip <- function(
     reorient = reorient,
     verbose = verbose
   )
+  if (!retimg && is.character(res)) {
+    # the file on disk, whatever extension FSL wrote it with
+    res = ich_written_nifti(res)
+  }
 
   if (!keepmask) {
     if (verbose) {

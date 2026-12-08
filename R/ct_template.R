@@ -2,7 +2,7 @@
 #' @description Wrapper for returning a \code{nifti} object of the CT Template
 #' @param ... Arguments passed to \code{\link{ct_template_fname}}
 #'
-#' @return Object of class \code{\link{nifti}}
+#' @return Object of class \code{\link[oro.nifti]{nifti}}
 #' @export
 ct_template = function(...){
   fname = ct_template_fname(...)

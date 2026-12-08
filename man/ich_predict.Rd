@@ -26,7 +26,7 @@ ich_predict(
 column does not exist, then \code{\link{ich_candidate_voxels}} will
 be called}
 
-\item{nim}{object of class \code{\link{nifti}}, from
+\item{nim}{object of class \code{\link[oro.nifti]{nifti}}, from
 \code{\link{make_predictors}}}
 
 \item{model}{model to use for prediction,
@@ -36,7 +36,7 @@ either the random forest (rf) or logistic}
 
 \item{native}{Should native-space predictions be given?}
 
-\item{native_img}{object of class \code{\link{nifti}}, which
+\item{native_img}{object of class \code{\link[oro.nifti]{nifti}}, which
 is the dimensions of the native image}
 
 \item{transformlist}{Transforms list for the transformations back to native space.

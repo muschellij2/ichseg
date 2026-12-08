@@ -62,7 +62,7 @@ left of the image to ensure all left ear has been removed?}
 right of the image to ensure all right ear has been removed?}
 
 \item{typeofTransform}{Transformation for template to image, passed to
-\code{\link{ants_regwrite}}.}
+\code{\link[extrantsr]{ants_regwrite}}.}
 
 \item{swapdim}{Should the dimensions be swapped before registration,
 and then reset after}

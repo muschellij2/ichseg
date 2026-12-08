@@ -2,7 +2,7 @@ Package: ichseg
 Type: Package
 Title: Intracerebral Hemorrhage Segmentation of X-Ray Computed Tomography (CT)
     Images
-Version: 0.21.0
+Version: 0.21.1
 Authors@R: c(person(given = "John", family = "Muschelli", email = "muschellij2@gmail.com",
   role = c("aut", "cre")))
 Description: Performs preprocessing on computed tomography (CT) scans, including
@@ -21,23 +21,24 @@ Imports:
     magic,
     randomForest,
     shiny,
+    tools,
     utils
 Suggests:
     dcmtk,
     tractor.base,
     dplyr,
     knitr,
-    reticulate
+    rmarkdown,
+    reticulate,
+    testthat (>= 3.1.8)
 LazyData: TRUE
-LazyDataCompression: xz
+LazyDataCompression: gzip
 Remotes: 
-    ANTsX/ANTsRCore, 
-    muschellij2/neurobase, 
-    muschellij2/extrantsr, 
-    muschellij2/fslr,
     muschellij2/dcmtk,
     muschellij2/dcm2niir
 VignetteBuilder: knitr
 Encoding: UTF-8
-RoxygenNote: 7.3.2
+Roxygen: list(markdown = TRUE)
 BugReports: https://github.com/muschellij2/ichseg/issues
+Config/roxygen2/version: 8.1.1
+Config/testthat/edition: 3

@@ -16,7 +16,7 @@
 #' @param extend_mask after transformation, should the mask be extended to the
 #' front of the image to ensure all face has been removed?
 #' @param typeofTransform Transformation for template to image, passed to
-#' \code{\link{ants_regwrite}}.
+#' \code{\link[extrantsr]{ants_regwrite}}.
 #' @param swapdim Should the dimensions be swapped before registration,
 #' and then reset after
 #' @param skull_strip Should the data require skull stripping if

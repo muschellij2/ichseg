@@ -6,10 +6,7 @@ ichseg <img src="man/figures/logo.png" align="right" height="139" />
 
 <!-- badges: start -->
 
-[![Travis build
-status](https://travis-ci.com/muschellij2/ichseg.svg?branch=master)](https://travis-ci.com/muschellij2/ichseg)
-[![AppVeyor build
-status](https://ci.appveyor.com/api/projects/status/github/muschellij2/ichseg?branch=master&svg=true)](https://ci.appveyor.com/project/muschellij2/ichseg)
+[![R-CMD-check](https://github.com/muschellij2/ichseg/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/muschellij2/ichseg/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 The goal of `ichseg` is to perform preprocessing on computed tomography

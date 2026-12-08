@@ -9,7 +9,8 @@
 #' @rdname deepbleed
 #'
 #' @examples
-#' \donttest{
+#' # requires Python, TensorFlow (via reticulate) and downloading data
+#' \dontrun{
 #' destfile = file.path(tempdir(), "01.tar.xz")
 #' dl = download.file(
 #'   "https://archive.data.jhu.edu/api/access/datafile/1311?gbrecs=true",
@@ -64,6 +65,18 @@ load_deepbleed_model = function(outdir = NULL) {
   path = system.file("deepbleed", package = "ichseg")
   if (!requireNamespace("reticulate", quietly = TRUE)) {
     stop("You need the reticulate package for deepbleed")
+  }
+  # The DeepBleed weights are a TensorFlow checkpoint for a tf.keras
+  # (Keras 2) model; Keras 3 (default in TensorFlow >= 2.16) cannot load them
+  tf = reticulate::import("tensorflow")
+  keras_version = deepbleed_keras_version(tf)
+  if (!is.na(keras_version) &&
+      utils::compareVersion(keras_version, "3.0.0") >= 0) {
+    stop(paste0(
+      "DeepBleed requires Keras 2 (tf.keras), but Keras ", keras_version,
+      " was found.  Install tensorflow < 2.16, or install tf_keras and set ",
+      "Sys.setenv(TF_USE_LEGACY_KERAS = \"1\") before TensorFlow is loaded."
+    ))
   }
   model = reticulate::import_from_path("models.vnet", path)
   vnet = model$VNet()
@@ -169,4 +182,42 @@ register_deepbleed = function(
     template_space = temp_space,
     registration = reg
   )
+  return(L)
+}
+
+
+# The Keras version tf.keras resolves to.  tf.keras.__version__ is absent
+# in some TensorFlow releases (e.g. 2.14 and 2.15, which bundle Keras 2),
+# so fall back to the standalone keras or tf_keras module, then to the
+# TensorFlow version: TensorFlow < 2.16 always uses Keras 2.  NA if unknown.
+deepbleed_keras_version = function(tf) {
+  get_version = function(module) {
+    if (is.null(module) ||
+        !reticulate::py_has_attr(module, "__version__")) {
+      return(NA_character_)
+    }
+    numeric_part(as.character(reticulate::py_get_attr(module, "__version__")))
+  }
+  # drop suffixes such as "rc0" or "+cpu", which compareVersion cannot read
+  numeric_part = function(v) {
+    v = sub("^([0-9]+([.][0-9]+)*).*$", "\\1", v)
+    if (!grepl("^[0-9]", v)) NA_character_ else v
+  }
+  keras = tryCatch(tf$keras, error = function(e) NULL)
+  version = tryCatch(get_version(keras), error = function(e) NA_character_)
+  if (!is.na(version)) {
+    return(version)
+  }
+  tf_version = tryCatch(numeric_part(as.character(tf$`__version__`)),
+                        error = function(e) NA_character_)
+  if (!is.na(tf_version) &&
+      utils::compareVersion(tf_version, "2.16") < 0) {
+    return("2")
+  }
+  legacy = identical(Sys.getenv("TF_USE_LEGACY_KERAS"), "1")
+  module = if (legacy) "tf_keras" else "keras"
+  if (reticulate::py_module_available(module)) {
+    return(get_version(reticulate::import(module)))
+  }
+  NA_character_
 }

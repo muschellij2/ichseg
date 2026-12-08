@@ -1,10 +1,10 @@
 #' Create CT Head Mask
 #'
-#' @param img CT image of class \code{\link{nifti}}
+#' @param img CT image of class \code{\link[oro.nifti]{nifti}}
 #' @param fill_size Size of fill (in voxels),
 #' passed to \code{\link[extrantsr]{filler}}
 #'
-#' @return An object of class \code{\link{nifti}}
+#' @return An object of class \code{\link[oro.nifti]{nifti}}
 #' @export
 create_ct_head_mask = function(img, fill_size = 11) {
   img = neurobase::check_nifti(img)
@@ -21,5 +21,5 @@ segment_ct_head = function(img, fill_size = 11) {
   mask = create_ct_head_mask(img, fill_size = fill_size)
   head_img = neurobase::mask_img(img + 1024, mask)
   head_img = head_img - 1024
-  return(img)
+  return(head_img)
 }

@@ -11,9 +11,9 @@ ich_train_model(df, do.trace = TRUE, ...)
 the \code{$img.pred$df} output from  \code{\link{ich_process_predictors}}
 output list.}
 
-\item{do.trace}{passed to \code{\link{randomForest}} for training verbosity}
+\item{do.trace}{passed to \code{\link[randomForest]{randomForest}} for training verbosity}
 
-\item{...}{additional arguments passed to \code{\link{randomForest}}}
+\item{...}{additional arguments passed to \code{\link[randomForest]{randomForest}}}
 }
 \value{
 A \code{randomForest} object

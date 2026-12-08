@@ -5,13 +5,13 @@
 #' @param df \code{\link{data.frame}} of predictors.  If \code{multiplier}
 #' column does not exist, then \code{\link{ich_candidate_voxels}} will
 #' be called
-#' @param nim object of class \code{\link{nifti}}, from
+#' @param nim object of class \code{\link[oro.nifti]{nifti}}, from
 #' \code{\link{make_predictors}}
 #' @param model model to use for prediction,
 #' either the random forest (rf) or logistic
 #' @param verbose Print diagnostic output
 #' @param native Should native-space predictions be given?
-#' @param native_img object of class \code{\link{nifti}}, which
+#' @param native_img object of class \code{\link[oro.nifti]{nifti}}, which
 #' is the dimensions of the native image
 #' @param transformlist Transforms list for the transformations back to native space.
 #' NOTE: these will be inverted.
@@ -55,6 +55,7 @@ ich_predict = function(df,
   #   stop("MATLAB Path not defined!")
   # }
 
+  model = match.arg(model)
   if (is.null(outfile)) {
     outfile = tempfile(fileext = ".nii.gz")
   }
@@ -68,7 +69,7 @@ ich_predict = function(df,
     warning("NAs or missing in DF, removing")
     for (icn in seq(ncol(df))) {
       x = df[, icn]
-      if (!(class(x) %in% c("factor", "character"))) {
+      if (!inherits(x, c("factor", "character"))) {
         x[ !is.finite(x) ] = 0
       }
       df[, icn] = x
@@ -81,12 +82,11 @@ ich_predict = function(df,
   if (shiny) {
     shiny::incProgress(message = msg)
   }
-  env = as.environment("package:ichseg")
 
   # Getting modlist for model and cutoff
   if (is.null(model_list)) {
     modlist.name = paste0(model, "_modlist")
-    modlist = env[[modlist.name]]
+    modlist = getExportedValue("ichseg", modlist.name)
   } else {
     modlist = model_list
   }
@@ -98,7 +98,7 @@ ich_predict = function(df,
   # Getting smoothed cutoff
   if (is.null(smoothed_cutoffs)) {
     smoothed_name = paste0("smoothed_", model, "_cutoffs")
-    scutoffs = env[[smoothed_name]]
+    scutoffs = getExportedValue("ichseg", smoothed_name)
   } else {
     scutoffs = smoothed_cutoffs
   }
@@ -106,16 +106,25 @@ ich_predict = function(df,
   smoothed_cutoff = scutoffs$mod.dice.coef[1, "cutoff"]
   rm(list = c("scutoffs", "smoothed_name"))
 
-  p = switch(model,
-             rf = predict(mod,
-                          newdata = df[ df$multiplier, ],
-                          type = "prob")[, "1"],
-             big_rf = predict(mod,
-                              newdata = df[ df$multiplier, ],
-                              type = "prob")[, "1"],
-             logistic = predict(mod,
-                                df[ df$multiplier, ],
-                                type = "response"))
+  df$multiplier = df$multiplier %in% TRUE
+  if (any(df$multiplier)) {
+    p = switch(model,
+               rf = predict(mod,
+                            newdata = df[ df$multiplier, ],
+                            type = "prob")[, "1"],
+               big_rf = predict(mod,
+                                newdata = df[ df$multiplier, ],
+                                type = "prob")[, "1"],
+               logistic = predict(mod,
+                                  df[ df$multiplier, ],
+                                  type = "response"))
+  } else {
+    # no candidate voxels: empty segmentation
+    if (verbose) {
+      message("# No candidate voxels, prediction will be empty")
+    }
+    p = numeric(0)
+  }
   msg = "# Making Prediction Image"
   if (verbose) {
     message(msg)
@@ -124,9 +133,13 @@ ich_predict = function(df,
   mult_img = niftiarr(nim, df$multiplier)
 
   # p = predict(mod, df[ df$multiplier, ], type = "response")
-  pimg = remake_img(p,
-                    nim,
-                    mult_img)
+  if (length(p) > 0) {
+    pimg = remake_img(p,
+                      nim,
+                      mult_img)
+  } else {
+    pimg = niftiarr(nim, 0)
+  }
 
   mask = niftiarr(nim, df$mask)
   pimg = mask_img(pimg, mask)

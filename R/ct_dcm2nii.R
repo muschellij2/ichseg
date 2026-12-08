@@ -2,12 +2,12 @@
 #' CT DICOM to NIfTI conversion
 #'
 #' @param basedir (character) directory to get files
-#' @param merge_files Should files be merged, passed do \code{\link{dcm2nii}}
+#' @param merge_files Should files be merged, passed do \code{\link[dcm2niir]{dcm2nii}}
 #' options
 #' @param verbose print diagnostic messages
-#' @param drop_dim passed to \code{\link{readnii}} for dropping empty
+#' @param drop_dim passed to \code{\link[neurobase]{readnii}} for dropping empty
 #' dimensions
-#' @param ... Additional parameters passed to \code{\link{dcm2nii}}
+#' @param ... Additional parameters passed to \code{\link[dcm2niir]{dcm2nii}}
 #' @param ignore_roi_if_multiple additional argument to pass to
 #' [dcm2niir::check_dcm2nii()] to remove ROI overlays if present
 #' @param uncorrected passed to [dcm2niir::check_dcm2nii()] to grab the
@@ -43,7 +43,7 @@ ct_dcm2nii = function(basedir = ".", merge_files = TRUE,
     # use the default of command
     args$copy_files = formals(dcm2niir::dcm2nii)$copy_files
   }
-  if (cleanup && !args$copy_files) {
+  if (cleanup && !isTRUE(args$copy_files)) {
     stop(
       paste0(
         "cleanup = TRUE requires copy_files = TRUE in dcm2nii,",
@@ -69,7 +69,7 @@ ct_dcm2nii = function(basedir = ".", merge_files = TRUE,
 
 #' @export
 #' @rdname ct_dcm2nii
-#' @param out output from [ct_dcm2nii]
+#' @param out output from [dcm2niir::dcm2nii()]
 ct_process_dcm2nii = function(out,
                               verbose = TRUE,
                               drop_dim = TRUE,
@@ -88,7 +88,7 @@ ct_process_dcm2nii = function(out,
     if (verbose) {
       message("# reading in image")
     }
-    img = check_nifti(res, drop_dim = drop_dim, fast = TRUE)
+    img = check_nifti(x, drop_dim = drop_dim, fast = TRUE)
     if (verbose) {
       message("# rescaling data")
     }
@@ -98,7 +98,6 @@ ct_process_dcm2nii = function(out,
   })
   if (length(res) == 1) {
     img = img[[1]]
-    names(img) = res
   }
   if (cleanup) {
     if (verbose) {

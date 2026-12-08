@@ -26,6 +26,7 @@ CT_Skull_Strip_robust(
   mask_to_background = FALSE,
   template.file = system.file("scct_unsmooth_SS_0.01.nii.gz", package = "ichseg"),
   template.mask = system.file("scct_unsmooth_SS_0.01_Mask.nii.gz", package = "ichseg"),
+  update_mask = TRUE,
   ...
 )
 
@@ -73,30 +74,30 @@ If \code{NULL}, then will do \code{paste0(outfile, "_Mask")}.}
 
 \item{reorient}{(logical) If retimg, should file be
 reoriented when read in?
-Passed to \code{\link{readNIfTI}}.}
+Passed to \code{\link[oro.nifti]{readNIfTI}}.}
 
 \item{int}{Fractional Intensity passed to
 \code{\link{CT_Skull_Strip}} and
-subsequently \code{\link{fslbet}}.}
+subsequently \code{\link[fslr]{fslbet}}.}
 
 \item{lthresh}{(default: 0) Lower value to threshold CT
-\code{\link{fslthresh}}}
+\code{\link[fslr]{fslthresh}}}
 
 \item{uthresh}{(default: 100) Upper value to threshold CT
-\code{\link{fslthresh}}}
+\code{\link[fslr]{fslthresh}}}
 
 \item{nvoxels}{Number of voxels to dilate/erode.
 See \code{\link{dil_ero}}.
 If \code{nvoxels = 0}, then no smoothing is done.}
 
-\item{remove.neck}{Run \code{\link{remove_neck}} to register
+\item{remove.neck}{Run \code{\link[extrantsr]{remove_neck}} to register
 the template to a
 thresholded image to remove neck slices.}
 
 \item{remover}{if \code{remove.neck = TRUE}, then which function
 would you like to use to remove the neck}
 
-\item{smooth.factor}{Smoothing factor for \code{\link{fslbet}}.
+\item{smooth.factor}{Smoothing factor for \code{\link[fslr]{fslbet}}.
 See \code{-w}
 option in \code{fslbet.help()}.}
 
@@ -112,20 +113,27 @@ mask be set to 0 (default) or -1024 (when TRUE)}
 
 \item{template.file}{Template to warp to original image
 space, passed to
-\code{\link{remove_neck}}}
+\code{\link[extrantsr]{remove_neck}}}
 
 \item{template.mask}{Mask of template to use as rough
 brain mask, passed
-to \code{\link{remove_neck}}}
+to \code{\link[extrantsr]{remove_neck}}}
+
+\item{update_mask}{If \code{TRUE} (default) and \code{nvoxels > 0},
+the hole-filled mask that is applied to the image is written to
+\code{maskfile}, so the mask file agrees with the skull-stripped image.
+In \code{ichseg} < 0.21.1, the mask before filling was kept in
+\code{maskfile}.  \code{update_mask = FALSE} restores that behavior, but
+is deprecated and will be removed in a future release.}
 
 \item{...}{additional arguments passed to
 \code{\link{CT_Skull_Strip}} or
-\code{\link{remove_neck}}.}
+\code{\link[extrantsr]{remove_neck}}.}
 
 \item{smooth_before_threshold}{Should the image be smoothed before
 thresholding?  This can be useful for bone-window scans.}
 
-\item{add_1024}{Adding 1024 to the image *before* running the skull
+\item{add_1024}{Adding 1024 to the image \emph{before} running the skull
 stripping.  The values are subtracted after.  This has interplay with
 \code{mask_to_background}}
 }
@@ -140,13 +148,13 @@ functions and robustified by registration
 \note{
 This function first thresholds an image, runs a rigid
 registration
-(default in \code{\link{remove_neck}}) to drop any slices
+(default in \code{\link[extrantsr]{remove_neck}}) to drop any slices
 below the transformed
 skull stripped template to remove neck slices.  The neck-removed
 image is
 then skull stripped using defaults in \code{\link{CT_Skull_Strip}}.
- A new
-center of gravity is estiamted using \code{\link{cog}}, then the
+A new
+center of gravity is estiamted using \code{\link[neurobase]{cog}}, then the
 image is
 skull stripped again using the new cog and the smoothness factor
 (passed to \code{-w} argument in BET). After the skull stripped

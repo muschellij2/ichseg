@@ -1,7 +1,6 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 dependencies_from_cttools\.txt
-^\.travis\.yml$
 README\.md
 ^README\.Rmd$
 ^icon\.png$
@@ -12,3 +11,4 @@ README\.md
 ^docs$
 ^pkgdown$
 ^__pycache__$
+^\.github$

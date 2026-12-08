@@ -32,18 +32,18 @@ dil_ero(
 
 \item{tol}{(double) Tolerance for thresholding after \code{\link{fft}}.}
 
-\item{refill}{(logical) Run \code{\link{fslfill}} after dilation/erosion.}
+\item{refill}{(logical) Run \code{\link[fslr]{fslfill}} after dilation/erosion.}
 
 \item{retimg}{(logical) return image of class nifti}
 
 \item{reorient}{(logical) If retimg, should file be reoriented when read in?
-Passed to \code{\link{readNIfTI}}.}
+Passed to \code{\link[oro.nifti]{readNIfTI}}.}
 
 \item{intern}{(logical) pass to \code{\link{system}}}
 
 \item{verbose}{(logical) print out command before running}
 
-\item{...}{additional arguments passed to \code{\link{readNIfTI}}.}
+\item{...}{additional arguments passed to \code{\link[oro.nifti]{readNIfTI}}.}
 }
 \value{
 character or logical depending on intern

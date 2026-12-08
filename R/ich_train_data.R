@@ -54,8 +54,8 @@ ich_train_data = function(
 #' @param df A \code{data.frame} from \code{\link{ich_train_data}} or
 #' the \code{$img.pred$df} output from  \code{\link{ich_process_predictors}}
 #' output list.
-#' @param do.trace passed to \code{\link{randomForest}} for training verbosity
-#' @param ... additional arguments passed to \code{\link{randomForest}}
+#' @param do.trace passed to \code{\link[randomForest]{randomForest}} for training verbosity
+#' @param ... additional arguments passed to \code{\link[randomForest]{randomForest}}
 #'
 #' @return A \code{randomForest} object
 #' @importFrom stats as.formula

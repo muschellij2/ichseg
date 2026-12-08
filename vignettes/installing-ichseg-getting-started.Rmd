@@ -144,43 +144,65 @@ Now that you have the package installed, you should run the following steps for 
 
 ```{r}
 dicom_directory = "/path/to/dicom/files"
-before_run = list.dirs(dir, recursive = FALSE)
-
-# find all zip files - uncompress them, then delete zip files
-all_zip = list.files(
-  path = dir,
-  pattern = "[.]zip$",
-  recursive = TRUE, full.names = TRUE)
-if (length(all_zip) > 0) {
-  file.remove(all_zip)
+# an absolute path without a trailing slash, so the copy is made next to
+# the folder, not inside it
+dicom_directory = normalizePath(dicom_directory, mustWork = TRUE)
+# Sort a copy, so the original files are never changed or deleted
+sorted_directory = paste0(dicom_directory, "_sorted")
+if (dir.exists(sorted_directory)) {
+  stop("Remove or rename ", sorted_directory, " first")
 }
+dir.create(sorted_directory)
+file.copy(list.files(dicom_directory, full.names = TRUE),
+          sorted_directory, recursive = TRUE)
 
+# extract zip archives in the copy, then remove the copied archive
 all_zip = list.files(
-  path = dir,
-  pattern = "[.]rar$",
+  path = sorted_directory,
+  pattern = "[.]zip$", ignore.case = TRUE,
   recursive = TRUE, full.names = TRUE)
-if (length(all_zip) > 0) {
-  file.remove(all_zip)
+for (zip_file in all_zip) {
+  utils::unzip(zip_file,
+               exdir = sub("[.]zip$", "", zip_file, ignore.case = TRUE))
+  file.remove(zip_file)
+}
+# R cannot extract RAR archives: extract them before sorting
+all_rar = list.files(
+  path = sorted_directory,
+  pattern = "[.]rar$", ignore.case = TRUE,
+  recursive = TRUE, full.names = TRUE)
+if (length(all_rar) > 0) {
+  warning("RAR archives are not extracted or sorted: ",
+          paste(all_rar, collapse = ", "))
 }
 
 # sort the data
 res = tractor.base::sortDicomDirectories(
-  directories = dicom_directory, 
+  directories = sorted_directory,
   deleteOriginals = TRUE,
   ignoreTransferSyntax = TRUE
   )
 
-# remove old directories
-after_run = list.dirs(dicom_directory, recursive = FALSE)
-new_dirs = setdiff(after_run, before_run)
-old_dirs = intersect(after_run, before_run)
-
-unlink(old_dirs, recursive = TRUE)
+# Sorting moves the DICOM files into series directories, leaving the
+# copied directories empty.  Remove only empty directories: a series can
+# be sorted into a directory that already existed, so a directory's name
+# does not say whether it holds sorted data.
+repeat {
+  all_dirs = list.dirs(sorted_directory, recursive = TRUE)[-1]
+  is_empty = vapply(all_dirs, function(d) {
+    length(list.files(d, all.files = TRUE, no.. = TRUE)) == 0
+  }, logical(1))
+  if (!any(is_empty)) {
+    break
+  }
+  unlink(all_dirs[is_empty], recursive = TRUE)
+}
+new_dirs = list.dirs(sorted_directory, recursive = FALSE)
 ```
 
-All files with the ending `.zip` will be deleted (sometimes they are duplicated).  If you want to keep these, I recommend using the `utils::unzip` command in R previous to running this.  The data will be copies, sorted, and the old data will be deleted.  
+The DICOM files are copied to `sorted_directory` (`dicom_directory` with `_sorted` appended) and sorted there; nothing in `dicom_directory` is changed or deleted.  After sorting, only directories left empty are removed, so files that are not DICOM stay in the copy and `new_dirs` can include directories without a series.  Zip archives in the copy are extracted before sorting.  RAR archives cannot be extracted from R, so extract them yourself before running this.
 
-The structure of the directory specified in `dicom_directory` will be sorted based on Series (by default), based on Series unique ID (UID) based on DICOM tag 0x0020,0x000e by default.
+The copy in `sorted_directory` will be sorted based on Series (by default), based on Series unique ID (UID) based on DICOM tag 0x0020,0x000e by default.
 
 ### Subsetting: Not completed 
 
