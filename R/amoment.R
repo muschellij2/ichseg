@@ -261,20 +261,21 @@ mean_image = function(x, nvoxels, shift = TRUE, verbose = TRUE){
   # % x - 3dim matrix
   # % h - smoothing kernel - 3dim matrix size(h) =< size(x)
 
+  dx = dim(x)
+  x = array(as.numeric(x), dim = dx)
   x[is.na(x)]=0;
 
-  dx = dim(x)
-  RX = dx[1];
-  CX = dx[2];
-  SX = dx[3];
-
   dh = dim(h)
-  RH = dh[1];
-  CH = dh[2];
-  SH = dh[3];
+  # The FFT convolution is circular, so pad each dimension with
+  # dim(h) - 1 zeros: voxels on one face no longer wrap around to the
+  # opposite face, and voxels outside the volume count as 0.
+  dp = dx + dh - 1
+  xp = array(0, dim = dp)
+  xp[seq(dx[1]), seq(dx[2]), seq(dx[3])] = x
+  rm(x)
 
-  z = array(0, dim = dx);
-  z[1:RH,1:CH,1:SH] = h;
+  z = array(0, dim = dp);
+  z[seq(dh[1]), seq(dh[2]), seq(dh[3])] = h;
 
   if (verbose){
     cat("Creating Kernel fft\n")
@@ -284,8 +285,8 @@ mean_image = function(x, nvoxels, shift = TRUE, verbose = TRUE){
   if (verbose){
     cat("Creating Image fft\n")
   }
-  X = fft(x);
-  rm(x)
+  X = fft(xp);
+  rm(xp)
   if (verbose){
     cat("Convolution\n")
   }
@@ -296,19 +297,14 @@ mean_image = function(x, nvoxels, shift = TRUE, verbose = TRUE){
   y = y / length(y)
   y = Re(y)
 
-#   print(ceiling(RH/2))
-#   print(ceiling(CH/2))
-#   print(ceiling(SH/2))
-  #   [p+1:m 1:p]
   if (verbose){
     cat("Shifting\n")
   }
-  if (shift) {
-    y = ashift(y, v = -(ceiling(dim(h)/2)-1))
-  }
-
-  #   y=circshift(y,c(-ceiling(RH/2), -ceiling(CH/2), -ceiling(SH/2)))
-  # compensation for group delay
+  # compensation for group delay: centre the kernel on each voxel
+  offset = if (shift) ceiling(dh/2) - 1 else rep(0, 3)
+  y = y[offset[1] + seq(dx[1]),
+        offset[2] + seq(dx[2]),
+        offset[3] + seq(dx[3]), drop = FALSE]
   return(y)
 }
 

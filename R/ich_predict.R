@@ -55,6 +55,7 @@ ich_predict = function(df,
   #   stop("MATLAB Path not defined!")
   # }
 
+  model = match.arg(model)
   if (is.null(outfile)) {
     outfile = tempfile(fileext = ".nii.gz")
   }

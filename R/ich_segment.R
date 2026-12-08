@@ -130,21 +130,40 @@ ich_process_predictors = function(
     trans_rds = file.path(outdir, paste0(stub, "_", "transforms.rds"))
   }
 
+  args = list(...)
+  if (save_imgs && is.null(args$outprefix)) {
+    # keep the transforms with the saved images, not in a temporary file
+    args$outprefix = file.path(outdir, paste0(stub, "_"))
+  }
+  # The saved files are only reused if they were made from this image,
+  # mask and ROI with these settings: another scan written with the same
+  # outdir and stub must not be returned for this one.
+  cache_key = NULL
+  if (save_imgs) {
+    cache_key = ich_cache_key(img = img, mask = mask, roi = roi,
+                              args = args)
+  }
   fnames = c(trans_fname, trans_roi_fname, trans_mask_fname, trans_rds)
   use_cache = save_imgs && all(file.exists(fnames))
   if (use_cache) {
-    transforms = readRDS(trans_rds)
+    # a corrupt or unreadable sidecar means the cache cannot be used
+    transforms = tryCatch(readRDS(trans_rds), error = function(e) NULL)
     use_cache = is.list(transforms) &&
+      identical(transforms$cache_key, cache_key) &&
       length(transforms$invtransforms) > 0 &&
       !is.null(transforms$interpolator) &&
       all(file.exists(transforms$invtransforms))
+    if (!use_cache && verbose) {
+      message("# Saved registration in outdir does not match this ",
+              "image and settings, re-running")
+    }
   }
 
   if (!use_cache) {
-    args = list(...)
-    if (save_imgs && is.null(args$outprefix)) {
-      # keep the transforms with the saved images, not in a temporary file
-      args$outprefix = file.path(outdir, paste0(stub, "_"))
+    if (save_imgs) {
+      # the sidecar marks a complete cache, so it is only written back
+      # once the predictors made from this registration are saved too
+      unlink(trans_rds)
     }
     args$img = img
     args$mask = mask
@@ -164,12 +183,6 @@ ich_process_predictors = function(
         writenii(troi, trans_roi_fname)
       }
       writenii(tmask, trans_mask_fname)
-      transforms = list(
-        fwdtransforms = preprocess$fwdtransforms,
-        invtransforms = preprocess$invtransforms,
-        interpolator = preprocess$interpolator
-      )
-      saveRDS(transforms, trans_rds)
     }
   } else {
     timg = readnii(trans_fname)
@@ -211,7 +224,18 @@ ich_process_predictors = function(
     outdir = outdir,
     verbose = verbose,
     shiny = shiny,
-    erode_mask = erode_mask)
+    erode_mask = erode_mask,
+    # predictors saved from an earlier registration are not reused
+    overwrite = !use_cache)
+  if (save_imgs && !use_cache) {
+    transforms = list(
+      fwdtransforms = L$preprocess$fwdtransforms,
+      invtransforms = L$preprocess$invtransforms,
+      interpolator = L$preprocess$interpolator,
+      cache_key = cache_key
+    )
+    saveRDS(transforms, trans_rds)
+  }
   L$img.pred = img.pred
   rm(list = "img.pred")
   gc()
@@ -220,4 +244,26 @@ ich_process_predictors = function(
     shiny::setProgress(value = 2/3)
   }
   return(L)
+}
+
+
+# Identify what a saved registration was made from: the contents of the
+# image, mask and ROI (a file is hashed by its bytes, an image in memory
+# by its serialized object) and the arguments passed to ich_preprocess.
+ich_cache_key = function(img, mask = NULL, roi = NULL, args = list()) {
+  hash_one = function(x) {
+    if (is.null(x)) {
+      return(NA_character_)
+    }
+    if (is.character(x) && length(x) == 1 && file.exists(x)) {
+      return(unname(tools::md5sum(x)))
+    }
+    tfile = tempfile(fileext = ".rds")
+    on.exit(unlink(tfile))
+    saveRDS(x, tfile, compress = FALSE)
+    unname(tools::md5sum(tfile))
+  }
+  args$img = args$mask = args$roi = NULL
+  c(img = hash_one(img), mask = hash_one(mask), roi = hash_one(roi),
+    args = hash_one(args))
 }

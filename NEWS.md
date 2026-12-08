@@ -43,8 +43,24 @@
   native space. The transforms are now written to `outdir` with the images
   (`<stub>_transforms.rds`), and the saved images are only re-used when the
   transforms are available.
+* The saved images in `outdir` are only re-used for the scan they were made
+  from: `<stub>_transforms.rds` records a hash of the image, mask and ROI and
+  of the settings passed to `ich_preprocess()`. Before, a second scan written
+  with the same `outdir` and `stub` got the first scan's image and mask. A
+  corrupt or unreadable `<stub>_transforms.rds` now re-runs the registration
+  instead of aborting, and a re-run registration rebuilds the saved
+  predictors instead of reading older ones. Caches saved by earlier versions
+  are rebuilt once.
 * `ich_predict()` errored for all models when no voxels were candidates; it
   now returns an empty segmentation.
+* `ich_predict()` without `model` errored ("EXPR must be a length 1 vector")
+  when there were candidate voxels; `model` defaults to `"rf"`.
+* `mean_image()` (the probability smoothing in `ich_predict()`, and
+  `dil_ero()`) no longer wraps around the image edges: its FFT convolution
+  was circular, so a voxel on one face contributed to the opposite face. The
+  volume is now zero-padded. This changes smoothed probabilities, and so
+  `ich_predict()` segmentations, near the image border only; `dil_ero()`
+  with its default `zeropad = TRUE` is unchanged.
 * `CT_Skull_Strip_robust()` filled holes in the brain mask (`nvoxels > 0`) in
   memory but left the unfilled mask on disk, so the mask file (and the mask
   from `CT_Skull_Stripper_mask()`) disagreed with the skull-stripped image.
@@ -57,7 +73,14 @@
   deprecated and will be removed in a future release.
 * `load_deepbleed_model()` gives an informative error with Keras 3, which
   cannot load the DeepBleed checkpoint; `requirements.txt` now pins
-  `tensorflow < 2.16`.
+  `tensorflow < 2.16`. The check no longer errors with TensorFlow 2.14 and
+  2.15, which have no `tf.keras.__version__`: the Keras version then comes
+  from the TensorFlow version or the `keras`/`tf_keras` module.
+* The getting-started vignette's DICOM sorting example used an undefined
+  `dir`, deleted `.zip` and `.rar` archives without extracting them, and
+  removed the pre-existing subdirectories of the DICOM folder. It now sorts
+  a copy (`<dicom_directory>_sorted`), extracts zip archives in the copy,
+  and leaves the original folder unchanged.
 
 ## Other changes
 
