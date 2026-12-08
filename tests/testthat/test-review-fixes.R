@@ -199,9 +199,87 @@ test_that("the outdir/stub lock waits for a live run and clears a dead one", {
   # left by a process that no longer exists: removed and taken over
   dir.create(lockdir)
   dead = dead_pid()
-  writeLines(c(Sys.info()[["nodename"]], dead), file.path(lockdir, "owner"))
+  writeLines(c(Sys.info()[["nodename"]], dead, "old-token"),
+             file.path(lockdir, "owner"))
   lock = ichseg:::ich_lock(prefix, verbose = FALSE, timeout = 5)
   expect_identical(readLines(file.path(lockdir, "owner"))[2],
                    as.character(Sys.getpid()))
   ichseg:::ich_unlock(lock)
+})
+
+test_that("a stale lock is not removed once another run has replaced it", {
+  skip_on_os("windows")
+  prefix = tempfile()
+  lockdir = paste0(prefix, ".lock")
+  on.exit(unlink(c(lockdir, paste0(lockdir, ".break")), recursive = TRUE))
+  host = Sys.info()[["nodename"]]
+  dead_owner = c(host, as.character(dead_pid()), "dead-token")
+  # waiter 1 saw this dead owner ...
+  dir.create(lockdir)
+  writeLines(dead_owner, file.path(lockdir, "owner"))
+  # ... then waiter 2 broke the stale lock and took a new one
+  expect_true(ichseg:::ich_break_stale_lock(lockdir, dead_owner))
+  live = ichseg:::ich_lock(prefix, verbose = FALSE, timeout = 0)
+  # waiter 1 now acts on what it saw: the live lock must survive
+  expect_false(ichseg:::ich_break_stale_lock(lockdir, dead_owner))
+  expect_true(dir.exists(lockdir))
+  expect_identical(readLines(file.path(lockdir, "owner"))[3], live$token)
+  expect_error(ichseg:::ich_lock(prefix, verbose = FALSE, timeout = 0),
+               "another run is using")
+  # a run whose lock was taken over does not release the new owner's lock
+  ichseg:::ich_unlock(list(lockdir = lockdir, token = "dead-token"))
+  expect_true(dir.exists(lockdir))
+  ichseg:::ich_unlock(live)
+  expect_false(dir.exists(lockdir))
+})
+
+test_that("a missing outdir is an error, not a wait for another run", {
+  prefix = file.path(tempfile(), "scan")
+  expect_error(ichseg:::ich_lock(prefix, verbose = FALSE, timeout = 60),
+               "does not exist")
+})
+
+test_that("returned transforms do not change when outdir is overwritten", {
+  outdir = tempfile()
+  dir.create(outdir)
+  on.exit(unlink(outdir, recursive = TRUE), add = TRUE)
+  local_mocked_bindings(
+    have.fsl = function(...) TRUE,
+    ich_preprocess = function(img, mask = NULL, outprefix, ...) {
+      tx = paste0(outprefix, "0GenericAffine.mat")
+      writeLines(paste("affine for", img[1]), tx)
+      list(transformed_image = img, transformed_roi = NULL,
+           transformed_mask = img > 0, fwdtransforms = tx,
+           invtransforms = tx, interpolator = "linear")
+    },
+    make_predictors = function(img, ..., overwrite = FALSE) list(),
+    .package = "ichseg"
+  )
+  run = function(value) {
+    ich_process_predictors(oro.nifti::nifti(array(value, c(4, 4, 4))),
+                           save_imgs = TRUE, outdir = outdir,
+                           stub = "scan", verbose = FALSE)
+  }
+  res_a = run(1)
+  # scan B then overwrites the transform in outdir
+  run(2)
+  expect_false(any(startsWith(res_a$preprocess$invtransforms, outdir)))
+  expect_identical(readLines(res_a$preprocess$invtransforms),
+                   "affine for 1")
+  expect_identical(readLines(file.path(outdir, "scan_0GenericAffine.mat")),
+                   "affine for 2")
+})
+
+test_that("the written NIfTI file is found whatever its extension", {
+  stub = tempfile()
+  on.exit(unlink(paste0(stub, c(".nii", ".nii.gz"))))
+  writeLines("x", paste0(stub, ".nii"))
+  expect_identical(ichseg:::ich_written_nifti(paste0(stub, ".nii.gz")),
+                   paste0(stub, ".nii"))
+  expect_identical(ichseg:::ich_written_nifti(paste0(stub, ".nii")),
+                   paste0(stub, ".nii"))
+  unlink(paste0(stub, ".nii"))
+  writeLines("x", paste0(stub, ".nii.gz"))
+  expect_identical(ichseg:::ich_written_nifti(paste0(stub, ".nii")),
+                   paste0(stub, ".nii.gz"))
 })

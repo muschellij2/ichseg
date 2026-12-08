@@ -250,16 +250,15 @@ CT_Skull_Strip_robust <- function(
     if (verbose) {
       message("# Removing Mask File\n")
     }
-    maskfile = nii.stub(maskfile)
-    ext = get.imgext()
-    maskfile = paste0(maskfile, ext)
-    file.remove(maskfile)
+    maskfile = ich_written_nifti(
+      paste0(nii.stub(maskfile), get.imgext()))
+    if (file.exists(maskfile)) {
+      file.remove(maskfile)
+    }
   }
   if (!retimg) {
-    outfile = nii.stub(outfile)
-    ext = get.imgext()
-    outfile = paste0(outfile, ext)
-    ss = outfile
+    # the file on disk, whatever extension it was written with
+    ss = ich_written_nifti(paste0(nii.stub(outfile), get.imgext()))
   }
   return(ss)
 }
@@ -423,16 +422,15 @@ CT_Skull_Strip_register <- function(
     if (verbose) {
       message("# Removing Mask File\n")
     }
-    maskfile = nii.stub(maskfile)
-    ext = get.imgext()
-    maskfile = paste0(maskfile, ext)
-    file.remove(maskfile)
+    maskfile = ich_written_nifti(
+      paste0(nii.stub(maskfile), get.imgext()))
+    if (file.exists(maskfile)) {
+      file.remove(maskfile)
+    }
   }
   if (!retimg) {
-    outfile = nii.stub(outfile)
-    ext = get.imgext()
-    outfile = paste0(outfile, ext)
-    ss = outfile
+    # the file on disk, whatever extension it was written with
+    ss = ich_written_nifti(paste0(nii.stub(outfile), get.imgext()))
   }
   return(ss)
 }
@@ -512,7 +510,7 @@ CT_Skull_Strip_smooth = function(
     if (is.null(mask)) {
       mask = paste0(nii.stub(outfile), "_Mask")
     }
-    mask = paste0(nii.stub(mask), get.imgext())
+    mask = ich_written_nifti(paste0(nii.stub(mask), get.imgext()))
     mask = readnii(mask)
     # remove the 1024
     if (mb) {

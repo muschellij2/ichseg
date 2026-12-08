@@ -59,7 +59,20 @@
   `<outdir>/<stub>.lock` until its predictors are saved, and other runs
   wait for it. A lock left by a run that died on the same machine is
   removed; otherwise a run waits up to `getOption("ichseg.lock_timeout")`
-  seconds (default 6 hours) and then errors.
+  seconds (default 6 hours) and then errors. Each lock carries a unique
+  owner token, and a dead run's lock is only removed under a second,
+  short-lived lock after checking it still has the same owner, so two
+  waiters cannot both take over the same stale lock. A missing `outdir` is
+  an immediate error instead of a wait for another run.
+* The transforms returned by `ich_process_predictors()` (and used by
+  `ich_segment()` for native-space projection) are private copies in a
+  temporary directory, so another run that later overwrites the files in
+  `outdir` cannot change them.
+* `CT_Skull_Strip()`, `CT_Skull_Strip_robust()` and
+  `CT_Skull_Stripper_mask()` with `retimg = FALSE` return the file that was
+  actually written: the extension FSL uses (`FSLOUTPUTTYPE`) or that
+  `writenii()` uses could differ from the requested one, so a non-existent
+  path such as `mask.nii.gz` was returned when `mask.nii` was written.
 * `ich_predict()` errored for all models when no voxels were candidates; it
   now returns an empty segmentation.
 * `ich_predict()` without `model` errored ("EXPR must be a length 1 vector")

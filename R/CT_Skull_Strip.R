@@ -295,6 +295,10 @@ CT_Skull_Strip <- function(
     reorient = reorient,
     verbose = verbose
   )
+  if (!retimg && is.character(res)) {
+    # the file on disk, whatever extension FSL wrote it with
+    res = ich_written_nifti(res)
+  }
 
   if (!keepmask) {
     if (verbose) {

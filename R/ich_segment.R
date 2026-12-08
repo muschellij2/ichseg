@@ -250,6 +250,10 @@ ich_process_predictors = function(
     )
     saveRDS(transforms, trans_rds)
   }
+  if (save_imgs) {
+    # return transforms that stay the same after the lock is released
+    L$preprocess = ich_private_transforms(L$preprocess)
+  }
   L$img.pred = img.pred
   rm(list = "img.pred")
   gc()
@@ -304,27 +308,47 @@ ich_file_md5 = function(files) {
 }
 
 # A lock directory for <prefix>, so concurrent runs that share an outdir
-# and stub do not write the same files at once.  dir.create() is atomic,
-# so only one run can create it; the others wait.  A lock left by a run
-# that died on this machine is removed; any other lock is waited for
-# until `timeout` seconds (option ichseg.lock_timeout, default 6 hours).
+# and stub do not use the same files at once.  dir.create() is atomic, so
+# only one run can create it; the others wait.  The lock's owner file
+# holds the host, pid and a token unique to this acquisition.
+#
+# A lock left by a run that died on this machine is removed, but only
+# while holding a second lock (<prefix>.lock.break), and only if the owner
+# is still the one seen dead: otherwise two waiters could both see the
+# dead owner, and the slower one would delete the lock the faster one had
+# just taken.  Any other lock is waited for until `timeout` seconds
+# (option ichseg.lock_timeout, default 6 hours).
 ich_lock = function(prefix, verbose = TRUE,
                     timeout = getOption("ichseg.lock_timeout", 6 * 3600)) {
   lockdir = paste0(prefix, ".lock")
-  owner_file = file.path(lockdir, "owner")
+  if (!dir.exists(dirname(lockdir))) {
+    stop("Cannot lock ", lockdir, ": the directory ", dirname(lockdir),
+         " does not exist")
+  }
   host = Sys.info()[["nodename"]]
+  token = paste0(Sys.getpid(), "-", format(Sys.time(), "%Y%m%d%H%M%OS6"),
+                 "-", paste(sample(c(letters, 0:9), 12, replace = TRUE),
+                            collapse = ""))
   start = Sys.time()
   told = FALSE
   repeat {
     if (dir.create(lockdir, showWarnings = FALSE)) {
-      writeLines(c(host, Sys.getpid()), owner_file)
-      return(lockdir)
+      writeLines(c(host, Sys.getpid(), token), ich_lock_owner_file(lockdir))
+      return(list(lockdir = lockdir, token = token))
     }
-    owner = suppressWarnings(tryCatch(readLines(owner_file),
-                                      error = function(e) NULL))
-    if (length(owner) == 2 && identical(owner[1], host) &&
+    if (!dir.exists(lockdir)) {
+      # dir.create() failed for another reason than an existing lock
+      if (dir.exists(dirname(lockdir))) {
+        stop("Cannot create the lock directory ", lockdir,
+             ": check that ", dirname(lockdir), " is writable")
+      }
+      stop("Cannot lock ", lockdir, ": the directory ", dirname(lockdir),
+           " does not exist")
+    }
+    owner = ich_lock_owner(lockdir)
+    if (length(owner) == 3 && identical(owner[1], host) &&
         !ich_pid_alive(as.integer(owner[2]))) {
-      unlink(lockdir, recursive = TRUE)
+      ich_break_stale_lock(lockdir, owner)
       next
     }
     waited = as.numeric(difftime(Sys.time(), start, units = "secs"))
@@ -341,9 +365,73 @@ ich_lock = function(prefix, verbose = TRUE,
   }
 }
 
-ich_unlock = function(lockdir) {
-  unlink(lockdir, recursive = TRUE)
+ich_lock_owner_file = function(lockdir) {
+  file.path(lockdir, "owner")
+}
+
+# The owner lines of a lock, or NULL if unreadable (for example, just
+# created and not yet written)
+ich_lock_owner = function(lockdir) {
+  suppressWarnings(tryCatch(readLines(ich_lock_owner_file(lockdir)),
+                            error = function(e) NULL))
+}
+
+# Remove the lock `lockdir` if its owner is still `dead_owner`.  Only one
+# run at a time may do this, under <lockdir>.break; a break lock is held
+# for milliseconds, so one older than a minute was left by a run that
+# died while holding it.
+ich_break_stale_lock = function(lockdir, dead_owner) {
+  breakdir = paste0(lockdir, ".break")
+  if (!dir.create(breakdir, showWarnings = FALSE)) {
+    age = as.numeric(difftime(Sys.time(), file.info(breakdir)$mtime,
+                              units = "secs"))
+    if (!is.na(age) && age > 60) {
+      unlink(breakdir, recursive = TRUE)
+    }
+    Sys.sleep(0.1)
+    return(invisible(FALSE))
+  }
+  on.exit(unlink(breakdir, recursive = TRUE))
+  if (identical(ich_lock_owner(lockdir), dead_owner)) {
+    unlink(lockdir, recursive = TRUE)
+    return(invisible(TRUE))
+  }
+  invisible(FALSE)
+}
+
+# Release a lock, only if this run still owns it
+ich_unlock = function(lock) {
+  if (is.null(lock)) {
+    return(invisible(NULL))
+  }
+  owner = ich_lock_owner(lock$lockdir)
+  if (length(owner) == 3 && identical(owner[3], lock$token)) {
+    unlink(lock$lockdir, recursive = TRUE)
+  }
   invisible(NULL)
+}
+
+# Copy the transforms to a new temporary directory, so they cannot change
+# after the outdir/stub lock is released: another run may then overwrite
+# the ones in outdir, which native-space projection would otherwise use.
+ich_private_transforms = function(preprocess) {
+  tdir = tempfile("ich_transforms_")
+  dir.create(tdir)
+  copy = function(files) {
+    if (length(files) == 0) {
+      return(files)
+    }
+    out = file.path(tdir, basename(files))
+    for (i in seq_along(files)) {
+      if (!file.exists(out[i]) && !file.copy(files[i], out[i])) {
+        stop("Could not copy transform ", files[i])
+      }
+    }
+    out
+  }
+  preprocess$fwdtransforms = copy(preprocess$fwdtransforms)
+  preprocess$invtransforms = copy(preprocess$invtransforms)
+  preprocess
 }
 
 # Is a process on this machine still running?  On Windows this cannot be
