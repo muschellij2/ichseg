@@ -1,4 +1,5 @@
 numpy
 nibabel
 h5py>=2.9
-tensorflow
+# DeepBleed weights need Keras 2 (tf.keras); Keras 3 is the default in TF >= 2.16
+tensorflow>=2.0,<2.16

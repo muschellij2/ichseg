@@ -66,6 +66,17 @@ load_deepbleed_model = function(outdir = NULL) {
   if (!requireNamespace("reticulate", quietly = TRUE)) {
     stop("You need the reticulate package for deepbleed")
   }
+  # The DeepBleed weights are a TensorFlow checkpoint for a tf.keras
+  # (Keras 2) model; Keras 3 (default in TensorFlow >= 2.16) cannot load them
+  tf = reticulate::import("tensorflow")
+  keras_version = as.character(tf$keras$`__version__`)
+  if (utils::compareVersion(keras_version, "3.0.0") >= 0) {
+    stop(paste0(
+      "DeepBleed requires Keras 2 (tf.keras), but Keras ", keras_version,
+      " was found.  Install tensorflow < 2.16, or install tf_keras and set ",
+      "Sys.setenv(TF_USE_LEGACY_KERAS = \"1\") before TensorFlow is loaded."
+    ))
+  }
   model = reticulate::import_from_path("models.vnet", path)
   vnet = model$VNet()
   vnet$load_weights(outdir)

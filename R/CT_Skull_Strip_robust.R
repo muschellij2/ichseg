@@ -217,6 +217,10 @@ CT_Skull_Strip_robust <- function(
                      retimg = TRUE,
                      nvoxels = nvoxels,
                      verbose = verbose)
+    # make the mask on disk agree with the mask used for the image
+    ssmask = datatyper(ssmask > 0)
+    writenii(ssmask, filename = maskfile,
+             gzipped = grepl("gz$", get.imgext()))
   }
   ss = mask_img(img + add_value, ssmask) - add_value
 

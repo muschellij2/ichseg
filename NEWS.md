@@ -22,10 +22,12 @@
   `maskfile`.
 * `CT_Skull_Strip_smooth(retimg = FALSE)` errored when `add_1024 = FALSE`
   because `outfile` was not defined.
-* `get_neighbors()` (used by `local_moment()` and `make_predictors()`) did not
-  replace neighbors that wrapped around the lower edge of the image with
-  `rep.value`, due to an operator precedence bug. This can change predictor
-  values for voxels at the image border only.
+* `get_neighbors()` (used by `local_moment()` and `make_predictors()`) let
+  voxel neighborhoods wrap around the image edges: the bounds check used the
+  opposite direction from the `magic::ashift()` shift, and an operator
+  precedence bug skipped the lower bound. Wrapped neighbors are now set to
+  `rep.value`. This changes predictor values for voxels near the image
+  border only.
 * `make_predictors()` errored when it re-used a saved Perona-Malik image
   (`overwrite = FALSE`). It also no longer runs an unused FSL smoothing of the
   mask.
@@ -36,6 +38,20 @@
 * `dil_ero()` no longer fails when only one voxel of the mask touches the
   image edge.
 * `register_deepbleed()` explicitly returns its result.
+* `ich_process_predictors()`/`ich_segment()` with `save_imgs = TRUE` re-used
+  saved images without the transforms needed to project predictions back to
+  native space. The transforms are now written to `outdir` with the images
+  (`<stub>_transforms.rds`), and the saved images are only re-used when the
+  transforms are available.
+* `ich_predict()` errored for all models when no voxels were candidates; it
+  now returns an empty segmentation.
+* `CT_Skull_Strip_robust()` filled holes in the brain mask (`nvoxels > 0`) in
+  memory but left the unfilled mask on disk, so the mask file (and the mask
+  from `CT_Skull_Stripper_mask()`) disagreed with the skull-stripped image.
+  The filled mask is now written to `maskfile`.
+* `load_deepbleed_model()` gives an informative error with Keras 3, which
+  cannot load the DeepBleed checkpoint; `requirements.txt` now pins
+  `tensorflow < 2.16`.
 
 ## Other changes
 

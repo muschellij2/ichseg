@@ -105,16 +105,25 @@ ich_predict = function(df,
   smoothed_cutoff = scutoffs$mod.dice.coef[1, "cutoff"]
   rm(list = c("scutoffs", "smoothed_name"))
 
-  p = switch(model,
-             rf = predict(mod,
-                          newdata = df[ df$multiplier, ],
-                          type = "prob")[, "1"],
-             big_rf = predict(mod,
-                              newdata = df[ df$multiplier, ],
-                              type = "prob")[, "1"],
-             logistic = predict(mod,
-                                df[ df$multiplier, ],
-                                type = "response"))
+  df$multiplier = df$multiplier %in% TRUE
+  if (any(df$multiplier)) {
+    p = switch(model,
+               rf = predict(mod,
+                            newdata = df[ df$multiplier, ],
+                            type = "prob")[, "1"],
+               big_rf = predict(mod,
+                                newdata = df[ df$multiplier, ],
+                                type = "prob")[, "1"],
+               logistic = predict(mod,
+                                  df[ df$multiplier, ],
+                                  type = "response"))
+  } else {
+    # no candidate voxels: empty segmentation
+    if (verbose) {
+      message("# No candidate voxels, prediction will be empty")
+    }
+    p = numeric(0)
+  }
   msg = "# Making Prediction Image"
   if (verbose) {
     message(msg)
@@ -123,9 +132,13 @@ ich_predict = function(df,
   mult_img = niftiarr(nim, df$multiplier)
 
   # p = predict(mod, df[ df$multiplier, ], type = "response")
-  pimg = remake_img(p,
-                    nim,
-                    mult_img)
+  if (length(p) > 0) {
+    pimg = remake_img(p,
+                      nim,
+                      mult_img)
+  } else {
+    pimg = niftiarr(nim, 0)
+  }
 
   mask = niftiarr(nim, df$mask)
   pimg = mask_img(pimg, mask)

@@ -18,3 +18,17 @@ test_that("local_moment returns one image per moment", {
   expect_length(res, 2)
   expect_equal(dim(res[[1]]), c(5, 5, 5))
 })
+
+test_that("get_neighbors matches a direct neighborhood mean (asymmetric)", {
+  set.seed(20261207)
+  d = c(3, 4, 5)
+  img = array(stats::rnorm(prod(d)), dim = d)
+  res = get_neighbors(img, nvoxels = 1, rep.value = NA)
+  mn = rowMeans(res$neighbors, na.rm = TRUE)
+  direct = vapply(seq(prod(d)), function(k) {
+    ij = arrayInd(k, d)
+    r = lapply(1:3, function(j) max(1, ij[j] - 1):min(d[j], ij[j] + 1))
+    mean(img[r[[1]], r[[2]], r[[3]]])
+  }, numeric(1))
+  expect_equal(mn, direct)
+})

@@ -117,6 +117,7 @@ ich_process_predictors = function(
   }
 
   trans_fname = trans_mask_fname = trans_roi_fname = ""
+  trans_rds = ""
   if (save_imgs) {
     trans_fname = file.path(outdir, paste0(stub, "_", "image.nii.gz"))
     if (!is.null(roi)) {
@@ -125,19 +126,33 @@ ich_process_predictors = function(
       trans_roi_fname = NULL
     }
     trans_mask_fname = file.path(outdir, paste0(stub, "_", "mask.nii.gz"))
+    # the transforms are needed to project predictions back to native space
+    trans_rds = file.path(outdir, paste0(stub, "_", "transforms.rds"))
   }
 
-  fnames = c(trans_fname, trans_roi_fname, trans_mask_fname)
+  fnames = c(trans_fname, trans_roi_fname, trans_mask_fname, trans_rds)
+  use_cache = save_imgs && all(file.exists(fnames))
+  if (use_cache) {
+    transforms = readRDS(trans_rds)
+    use_cache = is.list(transforms) &&
+      length(transforms$invtransforms) > 0 &&
+      !is.null(transforms$interpolator) &&
+      all(file.exists(transforms$invtransforms))
+  }
 
-  if (!all(file.exists(fnames))) {
-    # orig.img = img
-    preprocess = ich_preprocess(
-      img = img,
-      mask = mask,
-      verbose = verbose,
-      shiny = shiny,
-      roi = roi,
-      ...)
+  if (!use_cache) {
+    args = list(...)
+    if (save_imgs && is.null(args$outprefix)) {
+      # keep the transforms with the saved images, not in a temporary file
+      args$outprefix = file.path(outdir, paste0(stub, "_"))
+    }
+    args$img = img
+    args$mask = mask
+    args$verbose = verbose
+    args$shiny = shiny
+    args$roi = roi
+    preprocess = do.call(ich_preprocess, args = args)
+    rm(list = "args")
 
     timg = preprocess$transformed_image
     troi = preprocess$transformed_roi
@@ -149,6 +164,12 @@ ich_process_predictors = function(
         writenii(troi, trans_roi_fname)
       }
       writenii(tmask, trans_mask_fname)
+      transforms = list(
+        fwdtransforms = preprocess$fwdtransforms,
+        invtransforms = preprocess$invtransforms,
+        interpolator = preprocess$interpolator
+      )
+      saveRDS(transforms, trans_rds)
     }
   } else {
     timg = readnii(trans_fname)
@@ -161,7 +182,10 @@ ich_process_predictors = function(
     preprocess = list(
       transformed_roi = troi,
       transformed_image = timg,
-      transformed_mask = tmask
+      transformed_mask = tmask,
+      fwdtransforms = transforms$fwdtransforms,
+      invtransforms = transforms$invtransforms,
+      interpolator = transforms$interpolator
     )
   }
 

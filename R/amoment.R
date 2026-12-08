@@ -210,7 +210,8 @@ get_neighbors <- function(
                                       dim3=seq(dimg[3]))))
     dimg.mat = matrix(dimg, ncol=prod(dimg), nrow = 3)
     for ( i in 1:nruns){
-      all.ind2 = tall.ind + indices[i,]
+      # ashift(image, v)[x] == image[x - v], so the neighbor is at x - v
+      all.ind2 = tall.ind - indices[i,]
       outside = (all.ind2 < 1) | (all.ind2 > dimg.mat)
       any.outside = colSums(outside) > 0
       mat[any.outside,i] = rep.value
