@@ -46,6 +46,12 @@
 #' skull strip.
 #' @param mask_to_background When masking, should the values outside the
 #' mask be set to 0 (default) or -1024 (when TRUE)
+#' @param update_mask If \code{TRUE} (default) and \code{nvoxels > 0},
+#' the hole-filled mask that is applied to the image is written to
+#' \code{maskfile}, so the mask file agrees with the skull-stripped image.
+#' In \code{ichseg} < 0.21.1, the mask before filling was kept in
+#' \code{maskfile}.  \code{update_mask = FALSE} restores that behavior, but
+#' is deprecated and will be removed in a future release.
 #' @return Skull-stripped \code{nifti} object
 #' @note This function first thresholds an image, runs a rigid
 #' registration
@@ -93,8 +99,14 @@ CT_Skull_Strip_robust <- function(
   template.mask =
     system.file("scct_unsmooth_SS_0.01_Mask.nii.gz",
                 package = "ichseg"),
+  update_mask = TRUE,
   ...
 ){
+  stopifnot(is.logical(update_mask), length(update_mask) == 1,
+            !is.na(update_mask))
+  if (nvoxels > 0) {
+    .warn_robust_mask(update_mask)
+  }
 
   ###########################################
   # Checking outfile input/output
@@ -217,10 +229,12 @@ CT_Skull_Strip_robust <- function(
                      retimg = TRUE,
                      nvoxels = nvoxels,
                      verbose = verbose)
-    # make the mask on disk agree with the mask used for the image
-    ssmask = datatyper(ssmask > 0)
-    writenii(ssmask, filename = maskfile,
-             gzipped = grepl("gz$", get.imgext()))
+    if (update_mask) {
+      # make the mask on disk agree with the mask used for the image
+      ssmask = datatyper(ssmask > 0)
+      writenii(ssmask, filename = maskfile,
+               gzipped = grepl("gz$", get.imgext()))
+    }
   }
   ss = mask_img(img + add_value, ssmask) - add_value
 
@@ -515,3 +529,32 @@ CT_Skull_Strip_smooth = function(
   }
   return(ss)
 }
+
+
+# Warn about the change in the robust skull-stripping mask file (0.21.1)
+.warn_robust_mask = function(update_mask) {
+  if (!update_mask) {
+    warning(paste0(
+      "update_mask = FALSE in CT_Skull_Strip_robust() is deprecated and ",
+      "will be removed in a future release of ichseg.  The mask file will ",
+      "not match the mask applied to the skull-stripped image."),
+      call. = FALSE)
+    return(invisible(FALSE))
+  }
+  if (isTRUE(getOption("ichseg.warn_robust_mask", TRUE)) &&
+      !isTRUE(.ichseg_env$warned_robust_mask)) {
+    .ichseg_env$warned_robust_mask = TRUE
+    warning(paste0(
+      "As of ichseg 0.21.1, CT_Skull_Strip_robust() writes the hole-filled ",
+      "brain mask (the mask applied to the image) to maskfile; previous ",
+      "versions kept the mask before filling, so mask files will be ",
+      "slightly larger.  Use update_mask = FALSE (deprecated) for the old ",
+      "behavior.  This warning is shown once per session; set ",
+      "options(ichseg.warn_robust_mask = FALSE) to silence it."),
+      call. = FALSE)
+    return(invisible(TRUE))
+  }
+  invisible(FALSE)
+}
+
+.ichseg_env = new.env(parent = emptyenv())

@@ -26,6 +26,7 @@ CT_Skull_Strip_robust(
   mask_to_background = FALSE,
   template.file = system.file("scct_unsmooth_SS_0.01.nii.gz", package = "ichseg"),
   template.mask = system.file("scct_unsmooth_SS_0.01_Mask.nii.gz", package = "ichseg"),
+  update_mask = TRUE,
   ...
 )
 
@@ -117,6 +118,13 @@ space, passed to
 \item{template.mask}{Mask of template to use as rough
 brain mask, passed
 to \code{\link[extrantsr]{remove_neck}}}
+
+\item{update_mask}{If \code{TRUE} (default) and \code{nvoxels > 0},
+the hole-filled mask that is applied to the image is written to
+\code{maskfile}, so the mask file agrees with the skull-stripped image.
+In \code{ichseg} < 0.21.1, the mask before filling was kept in
+\code{maskfile}.  \code{update_mask = FALSE} restores that behavior, but
+is deprecated and will be removed in a future release.}
 
 \item{...}{additional arguments passed to
 \code{\link{CT_Skull_Strip}} or

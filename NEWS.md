@@ -48,7 +48,13 @@
 * `CT_Skull_Strip_robust()` filled holes in the brain mask (`nvoxels > 0`) in
   memory but left the unfilled mask on disk, so the mask file (and the mask
   from `CT_Skull_Stripper_mask()`) disagreed with the skull-stripped image.
-  The filled mask is now written to `maskfile`.
+  The filled mask is now written to `maskfile`. **This changes the mask file**
+  (it is slightly larger; the skull-stripped image is unchanged), which
+  affects `CT_Skull_Stripper_mask(robust = TRUE)` and `ich_preprocess()`
+  when it skull strips. A warning is given once per session (silence with
+  `options(ichseg.warn_robust_mask = FALSE)`). The new `update_mask`
+  argument restores the previous mask with `update_mask = FALSE`, which is
+  deprecated and will be removed in a future release.
 * `load_deepbleed_model()` gives an informative error with Keras 3, which
   cannot load the DeepBleed checkpoint; `requirements.txt` now pins
   `tensorflow < 2.16`.

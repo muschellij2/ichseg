@@ -26,6 +26,8 @@ test_that("CT_Skull_Stripper_mask works with retimg = FALSE", {
 test_that("CT_Skull_Strip_robust mask on disk matches the returned image", {
   skip_on_cran()
   skip_if_not(fslr::have.fsl(), "FSL not found")
+  old_opts = options(ichseg.warn_robust_mask = FALSE)
+  on.exit(options(old_opts), add = TRUE)
   img = ct_template("image")
   maskfile = tempfile(fileext = ".nii.gz")
   ss = CT_Skull_Strip_robust(img, maskfile = maskfile, nvoxels = 5,
