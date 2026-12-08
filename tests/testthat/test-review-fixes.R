@@ -130,3 +130,78 @@ test_that("a saved registration is not reused for another scan", {
   expect_equal(calls$preprocess, 3)
   expect_identical(calls$overwrite[4], TRUE)
 })
+
+test_that("the cache key depends on erode_mask and file contents", {
+  a = oro.nifti::nifti(array(1:1000, c(10, 10, 10)))
+  expect_false(identical(
+    ichseg:::ich_cache_key(a, erode_mask = TRUE),
+    ichseg:::ich_cache_key(a, erode_mask = FALSE)))
+  # a template replaced at the same path changes the key
+  template = tempfile(fileext = ".nii.gz")
+  on.exit(unlink(template))
+  writeLines("first template", template)
+  key1 = ichseg:::ich_cache_key(a, args = list(template.file = template))
+  writeLines("second template", template)
+  key2 = ichseg:::ich_cache_key(a, args = list(template.file = template))
+  expect_false(identical(key1, key2))
+})
+
+test_that("a changed erode_mask rebuilds the cache", {
+  outdir = tempfile()
+  dir.create(outdir)
+  on.exit(unlink(outdir, recursive = TRUE), add = TRUE)
+  calls = new.env()
+  calls$preprocess = 0
+  local_mocked_bindings(
+    have.fsl = function(...) TRUE,
+    ich_preprocess = function(img, mask = NULL, outprefix, ...) {
+      calls$preprocess = calls$preprocess + 1
+      tx = paste0(outprefix, "0GenericAffine.mat")
+      writeLines("affine", tx)
+      list(transformed_image = img, transformed_roi = NULL,
+           transformed_mask = img > 0, fwdtransforms = tx,
+           invtransforms = tx, interpolator = "linear")
+    },
+    make_predictors = function(img, ..., overwrite = FALSE) list(),
+    .package = "ichseg"
+  )
+  a = oro.nifti::nifti(array(1, c(4, 4, 4)))
+  run = function(erode_mask) {
+    ich_process_predictors(a, save_imgs = TRUE, outdir = outdir,
+                           stub = "scan", verbose = FALSE,
+                           erode_mask = erode_mask)
+  }
+  run(TRUE)
+  run(TRUE)
+  expect_equal(calls$preprocess, 1)
+  run(FALSE)
+  expect_equal(calls$preprocess, 2)
+  # a saved file replaced by another writer is not trusted
+  neurobase::writenii(oro.nifti::nifti(array(9, c(4, 4, 4))),
+                      file.path(outdir, "scan_image.nii.gz"))
+  run(FALSE)
+  expect_equal(calls$preprocess, 3)
+  expect_false(dir.exists(file.path(outdir, "scan.lock")))
+})
+
+test_that("the outdir/stub lock waits for a live run and clears a dead one", {
+  prefix = tempfile()
+  lockdir = paste0(prefix, ".lock")
+  on.exit(unlink(lockdir, recursive = TRUE))
+  # held by a live process (this one): another run times out
+  lock = ichseg:::ich_lock(prefix, verbose = FALSE)
+  expect_true(dir.exists(lockdir))
+  expect_error(ichseg:::ich_lock(prefix, verbose = FALSE, timeout = 0),
+               "another run is using")
+  ichseg:::ich_unlock(lock)
+  expect_false(dir.exists(lockdir))
+  skip_on_os("windows")
+  # left by a process that no longer exists: removed and taken over
+  dir.create(lockdir)
+  dead = dead_pid()
+  writeLines(c(Sys.info()[["nodename"]], dead), file.path(lockdir, "owner"))
+  lock = ichseg:::ich_lock(prefix, verbose = FALSE, timeout = 5)
+  expect_identical(readLines(file.path(lockdir, "owner"))[2],
+                   as.character(Sys.getpid()))
+  ichseg:::ich_unlock(lock)
+})

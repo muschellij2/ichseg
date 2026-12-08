@@ -44,13 +44,22 @@
   (`<stub>_transforms.rds`), and the saved images are only re-used when the
   transforms are available.
 * The saved images in `outdir` are only re-used for the scan they were made
-  from: `<stub>_transforms.rds` records a hash of the image, mask and ROI and
-  of the settings passed to `ich_preprocess()`. Before, a second scan written
-  with the same `outdir` and `stub` got the first scan's image and mask. A
-  corrupt or unreadable `<stub>_transforms.rds` now re-runs the registration
-  instead of aborting, and a re-run registration rebuilds the saved
-  predictors instead of reading older ones. Caches saved by earlier versions
-  are rebuilt once.
+  from: `<stub>_transforms.rds` records a hash of the image, mask and ROI,
+  of the settings passed to `ich_preprocess()` (a file setting, such as a
+  template, by its contents as well as its path), of `erode_mask`, and the
+  ichseg version, plus a hash of each saved image and transform file.
+  Before, a second scan written with the same `outdir` and `stub` got the
+  first scan's image and mask, and changing `erode_mask` or replacing a
+  template file re-used the old results. A corrupt or unreadable
+  `<stub>_transforms.rds` now re-runs the registration instead of aborting,
+  and a re-run registration rebuilds the saved predictors instead of
+  reading older ones. Caches saved by earlier versions are rebuilt once.
+* Runs that share an `outdir` and `stub` no longer write the same files at
+  once, which could mix two scans' outputs: a run holds the lock directory
+  `<outdir>/<stub>.lock` until its predictors are saved, and other runs
+  wait for it. A lock left by a run that died on the same machine is
+  removed; otherwise a run waits up to `getOption("ichseg.lock_timeout")`
+  seconds (default 6 hours) and then errors.
 * `ich_predict()` errored for all models when no voxels were candidates; it
   now returns an empty segmentation.
 * `ich_predict()` without `model` errored ("EXPR must be a length 1 vector")
@@ -58,9 +67,12 @@
 * `mean_image()` (the probability smoothing in `ich_predict()`, and
   `dil_ero()`) no longer wraps around the image edges: its FFT convolution
   was circular, so a voxel on one face contributed to the opposite face. The
-  volume is now zero-padded. This changes smoothed probabilities, and so
-  `ich_predict()` segmentations, near the image border only; `dil_ero()`
-  with its default `zeropad = TRUE` is unchanged.
+  volume is now zero-padded. This changes smoothed probabilities near the
+  image border only, but `ich_predict()` segmentations can change further
+  in: the smoothed segmentation keeps components of at least 100 voxels,
+  so a component that loses border voxels can drop below that size and be
+  removed entirely, including interior voxels whose probabilities did not
+  change. `dil_ero()` with its default `zeropad = TRUE` is unchanged.
 * `CT_Skull_Strip_robust()` filled holes in the brain mask (`nvoxels > 0`) in
   memory but left the unfilled mask on disk, so the mask file (and the mask
   from `CT_Skull_Stripper_mask()`) disagreed with the skull-stripped image.
@@ -79,14 +91,17 @@
 * The getting-started vignette's DICOM sorting example used an undefined
   `dir`, deleted `.zip` and `.rar` archives without extracting them, and
   removed the pre-existing subdirectories of the DICOM folder. It now sorts
-  a copy (`<dicom_directory>_sorted`), extracts zip archives in the copy,
-  and leaves the original folder unchanged.
+  a copy (`<dicom_directory>_sorted`, next to the folder even if the path
+  ends in `/`), extracts zip archives in the copy, leaves the original
+  folder unchanged, and afterwards removes only directories that sorting
+  left empty, so a series sorted into a directory name that already
+  existed is kept.
 
 ## Other changes
 
 * Added GitHub Actions `R-CMD-check`, which installs the needed FSL tools
   from the FSL conda channel on Linux and macOS. Removed Travis CI.
-* Added `testthat` tests.
+* Added `testthat` tests; they need `testthat` 3.1.8 or later.
 * DeepBleed examples are now `\dontrun{}`, as they need Python/TensorFlow
   and external downloads.
 * Added package anchors to cross-package Rd links.

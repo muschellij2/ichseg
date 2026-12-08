@@ -140,8 +140,13 @@ ich_process_predictors = function(
   # outdir and stub must not be returned for this one.
   cache_key = NULL
   if (save_imgs) {
+    # Only one run at a time may use this outdir and stub: two runs
+    # writing the same files at once could mix their outputs.  The lock
+    # is held until the predictors are saved.
+    lock = ich_lock(file.path(outdir, stub), verbose = verbose)
+    on.exit(ich_unlock(lock), add = TRUE)
     cache_key = ich_cache_key(img = img, mask = mask, roi = roi,
-                              args = args)
+                              args = args, erode_mask = erode_mask)
   }
   fnames = c(trans_fname, trans_roi_fname, trans_mask_fname, trans_rds)
   use_cache = save_imgs && all(file.exists(fnames))
@@ -152,7 +157,13 @@ ich_process_predictors = function(
       identical(transforms$cache_key, cache_key) &&
       length(transforms$invtransforms) > 0 &&
       !is.null(transforms$interpolator) &&
-      all(file.exists(transforms$invtransforms))
+      all(file.exists(transforms$invtransforms)) &&
+      all(file.exists(transforms$fwdtransforms)) &&
+      # the saved files are the ones this sidecar was written for
+      identical(transforms$file_md5,
+                ich_file_md5(c(fnames[fnames != trans_rds],
+                               transforms$fwdtransforms,
+                               transforms$invtransforms)))
     if (!use_cache && verbose) {
       message("# Saved registration in outdir does not match this ",
               "image and settings, re-running")
@@ -232,7 +243,10 @@ ich_process_predictors = function(
       fwdtransforms = L$preprocess$fwdtransforms,
       invtransforms = L$preprocess$invtransforms,
       interpolator = L$preprocess$interpolator,
-      cache_key = cache_key
+      cache_key = cache_key,
+      file_md5 = ich_file_md5(c(fnames[fnames != trans_rds],
+                                L$preprocess$fwdtransforms,
+                                L$preprocess$invtransforms))
     )
     saveRDS(transforms, trans_rds)
   }
@@ -249,13 +263,17 @@ ich_process_predictors = function(
 
 # Identify what a saved registration was made from: the contents of the
 # image, mask and ROI (a file is hashed by its bytes, an image in memory
-# by its serialized object) and the arguments passed to ich_preprocess.
-ich_cache_key = function(img, mask = NULL, roi = NULL, args = list()) {
+# by its serialized object), the arguments passed to ich_preprocess (a
+# file argument, such as a template, by its contents as well as its
+# path), erode_mask, and the ichseg version, whose bundled templates and
+# defaults the saved files also depend on.
+ich_cache_key = function(img, mask = NULL, roi = NULL, args = list(),
+                         erode_mask = TRUE) {
   hash_one = function(x) {
     if (is.null(x)) {
       return(NA_character_)
     }
-    if (is.character(x) && length(x) == 1 && file.exists(x)) {
+    if (is_file(x)) {
       return(unname(tools::md5sum(x)))
     }
     tfile = tempfile(fileext = ".rds")
@@ -263,7 +281,79 @@ ich_cache_key = function(img, mask = NULL, roi = NULL, args = list()) {
     saveRDS(x, tfile, compress = FALSE)
     unname(tools::md5sum(tfile))
   }
+  is_file = function(x) {
+    is.character(x) && length(x) == 1 && !is.na(x) &&
+      file.exists(x) && !dir.exists(x)
+  }
   args$img = args$mask = args$roi = NULL
+  args = lapply(args, function(x) {
+    if (is_file(x)) list(path = x, md5 = hash_one(x)) else x
+  })
   c(img = hash_one(img), mask = hash_one(mask), roi = hash_one(roi),
-    args = hash_one(args))
+    args = hash_one(args), erode_mask = hash_one(erode_mask),
+    version = as.character(utils::packageVersion("ichseg")))
+}
+
+# MD5 of each file, NA for a missing one
+ich_file_md5 = function(files) {
+  files = as.character(unlist(files))
+  out = rep(NA_character_, length(files))
+  ok = file.exists(files)
+  out[ok] = unname(tools::md5sum(files[ok]))
+  out
+}
+
+# A lock directory for <prefix>, so concurrent runs that share an outdir
+# and stub do not write the same files at once.  dir.create() is atomic,
+# so only one run can create it; the others wait.  A lock left by a run
+# that died on this machine is removed; any other lock is waited for
+# until `timeout` seconds (option ichseg.lock_timeout, default 6 hours).
+ich_lock = function(prefix, verbose = TRUE,
+                    timeout = getOption("ichseg.lock_timeout", 6 * 3600)) {
+  lockdir = paste0(prefix, ".lock")
+  owner_file = file.path(lockdir, "owner")
+  host = Sys.info()[["nodename"]]
+  start = Sys.time()
+  told = FALSE
+  repeat {
+    if (dir.create(lockdir, showWarnings = FALSE)) {
+      writeLines(c(host, Sys.getpid()), owner_file)
+      return(lockdir)
+    }
+    owner = suppressWarnings(tryCatch(readLines(owner_file),
+                                      error = function(e) NULL))
+    if (length(owner) == 2 && identical(owner[1], host) &&
+        !ich_pid_alive(as.integer(owner[2]))) {
+      unlink(lockdir, recursive = TRUE)
+      next
+    }
+    waited = as.numeric(difftime(Sys.time(), start, units = "secs"))
+    if (waited > timeout) {
+      stop("Timed out waiting for ", lockdir, ": another run is using this ",
+           "outdir and stub.  If no run is, delete ", lockdir)
+    }
+    if (verbose && !told) {
+      message("# Waiting for another run using this outdir and stub (",
+              lockdir, ")")
+      told = TRUE
+    }
+    Sys.sleep(1)
+  }
+}
+
+ich_unlock = function(lockdir) {
+  unlink(lockdir, recursive = TRUE)
+  invisible(NULL)
+}
+
+# Is a process on this machine still running?  On Windows this cannot be
+# checked without ending the process, so it is assumed to be running.
+ich_pid_alive = function(pid) {
+  if (is.na(pid) || .Platform$OS.type == "windows") {
+    return(TRUE)
+  }
+  if (pid == Sys.getpid()) {
+    return(TRUE)
+  }
+  isTRUE(tools::pskill(pid, signal = 0L))
 }
