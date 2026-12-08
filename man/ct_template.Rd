@@ -10,7 +10,7 @@ ct_template(...)
 \item{...}{Arguments passed to \code{\link{ct_template_fname}}}
 }
 \value{
-Object of class \code{\link{nifti}}
+Object of class \code{\link[oro.nifti]{nifti}}
 }
 \description{
 Wrapper for returning a \code{nifti} object of the CT Template

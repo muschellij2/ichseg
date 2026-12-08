@@ -2,12 +2,12 @@
 #' CT DICOM to NIfTI conversion
 #'
 #' @param basedir (character) directory to get files
-#' @param merge_files Should files be merged, passed do \code{\link{dcm2nii}}
+#' @param merge_files Should files be merged, passed do \code{\link[dcm2niir]{dcm2nii}}
 #' options
 #' @param verbose print diagnostic messages
-#' @param drop_dim passed to \code{\link{readnii}} for dropping empty
+#' @param drop_dim passed to \code{\link[neurobase]{readnii}} for dropping empty
 #' dimensions
-#' @param ... Additional parameters passed to \code{\link{dcm2nii}}
+#' @param ... Additional parameters passed to \code{\link[dcm2niir]{dcm2nii}}
 #' @param ignore_roi_if_multiple additional argument to pass to
 #' [dcm2niir::check_dcm2nii()] to remove ROI overlays if present
 #' @param uncorrected passed to [dcm2niir::check_dcm2nii()] to grab the

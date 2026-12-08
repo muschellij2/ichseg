@@ -30,15 +30,15 @@ ct_process_dcm2nii(
 \arguments{
 \item{basedir}{(character) directory to get files}
 
-\item{merge_files}{Should files be merged, passed do \code{\link{dcm2nii}}
+\item{merge_files}{Should files be merged, passed do \code{\link[dcm2niir]{dcm2nii}}
 options}
 
 \item{verbose}{print diagnostic messages}
 
-\item{drop_dim}{passed to \code{\link{readnii}} for dropping empty
+\item{drop_dim}{passed to \code{\link[neurobase]{readnii}} for dropping empty
 dimensions}
 
-\item{...}{Additional parameters passed to \code{\link{dcm2nii}}}
+\item{...}{Additional parameters passed to \code{\link[dcm2niir]{dcm2nii}}}
 
 \item{cleanup}{delete any temporary directories created during conversion,
 overrides \code{dcm2nii} cleanup option.}

@@ -47,13 +47,13 @@ a temporary directory and not be retrieved.}
 \item{retimg}{(logical) return image of class nifti}
 
 \item{reorient}{(logical) If retimg, should file be reoriented when read in?
-Passed to \code{\link{readNIfTI}}.}
+Passed to \code{\link[oro.nifti]{readNIfTI}}.}
 
 \item{intern}{(logical) pass to \code{\link{system}}}
 
-\item{betcmd}{(character) bet command to be used, see \code{\link{fslbet}}}
+\item{betcmd}{(character) bet command to be used, see \code{\link[fslr]{fslbet}}}
 
-\item{opts}{(character) additional options to \code{\link{fslbet}}}
+\item{opts}{(character) additional options to \code{\link[fslr]{fslbet}}}
 
 \item{presmooth}{(logical) indicator if pre-smoothing should be
 done before BET}
@@ -66,20 +66,20 @@ step?}
 \item{refill.thresh}{(numeric) Value to threshold post-smoothed mask}
 
 \item{sigma}{(integer) size of Gaussian kernel passed to
-\code{\link{fslsmooth}} if \code{presmooth} is \code{TRUE}}
+\code{\link[fslr]{fslsmooth}} if \code{presmooth} is \code{TRUE}}
 
 \item{lthresh}{(default: 0) Lower value to threshold CT
-\code{\link{fslthresh}}}
+\code{\link[fslr]{fslthresh}}}
 
 \item{uthresh}{(default: 100) Upper value to threshold CT
-\code{\link{fslthresh}}}
+\code{\link[fslr]{fslthresh}}}
 
 \item{smooth_before_threshold}{Should the image be smoothed before
 thresholding?  This can be useful for bone-window scans.}
 
 \item{verbose}{(logical) Should diagnostic output be printed?}
 
-\item{...}{additional arguments passed to \code{\link{fslbet}}.}
+\item{...}{additional arguments passed to \code{\link[fslr]{fslbet}}.}
 }
 \value{
 character or logical depending on intern

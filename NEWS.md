@@ -42,6 +42,9 @@
 * Added GitHub Actions `R-CMD-check`, which installs the needed FSL tools
   from the FSL conda channel on Linux and macOS. Removed Travis CI.
 * Added `testthat` tests.
+* DeepBleed examples are now `\dontrun{}`, as they need Python/TensorFlow
+  and external downloads.
+* Added package anchors to cross-package Rd links.
 * Added `rmarkdown` to `Suggests`, as it is needed to build the vignette.
 * Removed `ANTsX/ANTsRCore` from `Remotes`, as it is not a direct dependency
   and binaries are available from <https://antsx.r-universe.dev>.

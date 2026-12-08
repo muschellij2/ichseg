@@ -7,13 +7,13 @@
 #' @param zeropad (logical) Perform \code{zero_pad} before running.
 #' @param remove.ends (logical) Remove top and bottom dilation.
 #' @param tol (double) Tolerance for thresholding after \code{\link{fft}}.
-#' @param refill (logical) Run \code{\link{fslfill}} after dilation/erosion.
+#' @param refill (logical) Run \code{\link[fslr]{fslfill}} after dilation/erosion.
 #' @param retimg (logical) return image of class nifti
 #' @param reorient (logical) If retimg, should file be reoriented when read in?
-#' Passed to \code{\link{readNIfTI}}.
+#' Passed to \code{\link[oro.nifti]{readNIfTI}}.
 #' @param intern (logical) pass to \code{\link{system}}
 #' @param verbose (logical) print out command before running
-#' @param ... additional arguments passed to \code{\link{readNIfTI}}.
+#' @param ... additional arguments passed to \code{\link[oro.nifti]{readNIfTI}}.
 #' @return character or logical depending on intern
 #' @importFrom neurobase zero_pad
 #' @note This function binarizes the image before running.

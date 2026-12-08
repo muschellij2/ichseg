@@ -10,13 +10,13 @@ create_ct_head_mask(img, fill_size = 11)
 segment_ct_head(img, fill_size = 11)
 }
 \arguments{
-\item{img}{CT image of class \code{\link{nifti}}}
+\item{img}{CT image of class \code{\link[oro.nifti]{nifti}}}
 
 \item{fill_size}{Size of fill (in voxels),
 passed to \code{\link[extrantsr]{filler}}}
 }
 \value{
-An object of class \code{\link{nifti}}
+An object of class \code{\link[oro.nifti]{nifti}}
 }
 \description{
 Create CT Head Mask

@@ -5,13 +5,13 @@
 #' @param df \code{\link{data.frame}} of predictors.  If \code{multiplier}
 #' column does not exist, then \code{\link{ich_candidate_voxels}} will
 #' be called
-#' @param nim object of class \code{\link{nifti}}, from
+#' @param nim object of class \code{\link[oro.nifti]{nifti}}, from
 #' \code{\link{make_predictors}}
 #' @param model model to use for prediction,
 #' either the random forest (rf) or logistic
 #' @param verbose Print diagnostic output
 #' @param native Should native-space predictions be given?
-#' @param native_img object of class \code{\link{nifti}}, which
+#' @param native_img object of class \code{\link[oro.nifti]{nifti}}, which
 #' is the dimensions of the native image
 #' @param transformlist Transforms list for the transformations back to native space.
 #' NOTE: these will be inverted.

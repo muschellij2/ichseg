@@ -12,36 +12,36 @@
 #' @param retimg (logical) return image of class nifti
 #' @param reorient (logical) If retimg, should file be
 #' reoriented when read in?
-#' Passed to \code{\link{readNIfTI}}.
+#' Passed to \code{\link[oro.nifti]{readNIfTI}}.
 #' @param int Fractional Intensity passed to
 #' \code{\link{CT_Skull_Strip}} and
-#' subsequently \code{\link{fslbet}}.
+#' subsequently \code{\link[fslr]{fslbet}}.
 #' @param lthresh (default: 0) Lower value to threshold CT
-#' \code{\link{fslthresh}}
+#' \code{\link[fslr]{fslthresh}}
 #' @param uthresh (default: 100) Upper value to threshold CT
-#' \code{\link{fslthresh}}
+#' \code{\link[fslr]{fslthresh}}
 #' @param nvoxels Number of voxels to dilate/erode.
 #' See \code{\link{dil_ero}}.
 #' If \code{nvoxels = 0}, then no smoothing is done.
-#' @param remove.neck Run \code{\link{remove_neck}} to register
+#' @param remove.neck Run \code{\link[extrantsr]{remove_neck}} to register
 #' the template to a
 #' thresholded image to remove neck slices.
 #' @param remover if \code{remove.neck = TRUE}, then which function
 #' would you like to use to remove the neck
-#' @param smooth.factor Smoothing factor for \code{\link{fslbet}}.
+#' @param smooth.factor Smoothing factor for \code{\link[fslr]{fslbet}}.
 #' See \code{-w}
 #' option in \code{fslbet.help()}.
 #' @param verbose (logical) Should diagnostic output be printed?
 #' @param opts Not used
 #' @param template.file Template to warp to original image
 #' space, passed to
-#' \code{\link{remove_neck}}
+#' \code{\link[extrantsr]{remove_neck}}
 #' @param template.mask Mask of template to use as rough
 #' brain mask, passed
-#' to \code{\link{remove_neck}}
+#' to \code{\link[extrantsr]{remove_neck}}
 #' @param ... additional arguments passed to
 #' \code{\link{CT_Skull_Strip}} or
-#' \code{\link{remove_neck}}.
+#' \code{\link[extrantsr]{remove_neck}}.
 #' @param recog Re-estimate the center of gravity (COG) and
 #' skull strip.
 #' @param mask_to_background When masking, should the values outside the
@@ -49,13 +49,13 @@
 #' @return Skull-stripped \code{nifti} object
 #' @note This function first thresholds an image, runs a rigid
 #' registration
-#' (default in \code{\link{remove_neck}}) to drop any slices
+#' (default in \code{\link[extrantsr]{remove_neck}}) to drop any slices
 #' below the transformed
 #' skull stripped template to remove neck slices.  The neck-removed
 #' image is
 #' then skull stripped using defaults in \code{\link{CT_Skull_Strip}}.
 #'  A new
-#' center of gravity is estiamted using \code{\link{cog}}, then the
+#' center of gravity is estiamted using \code{\link[neurobase]{cog}}, then the
 #' image is
 #' skull stripped again using the new cog and the smoothness factor
 #' (passed to \code{-w} argument in BET). After the skull stripped

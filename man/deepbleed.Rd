@@ -45,7 +45,8 @@ DeepBleed Model
 \url{https://github.com/muschellij2/deepbleed}
 }
 \examples{
-\donttest{
+# requires Python, TensorFlow (via reticulate) and downloading data
+\dontrun{
 destfile = file.path(tempdir(), "01.tar.xz")
 dl = download.file(
   "https://archive.data.jhu.edu/api/access/datafile/1311?gbrecs=true",
