@@ -27,6 +27,7 @@ Suggests:
     tractor.base,
     dplyr,
     knitr,
+    rmarkdown,
     reticulate,
     testthat (>= 3.0.0)
 LazyData: TRUE
