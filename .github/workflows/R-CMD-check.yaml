@@ -90,6 +90,21 @@ jobs:
           # ANTsR/ANTsRCore/ITKR binaries (avoids compiling ITK/ANTs)
           extra-repositories: 'https://antsx.r-universe.dev https://muschellij2.r-universe.dev'
 
+      # r-universe only serves Linux binaries from the explicit /bin/linux
+      # URL; otherwise ITKR/ANTsRCore are compiled from source (> 30 min).
+      - name: Use r-universe Linux binaries for ANTsR
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          codename=$(lsb_release -cs)
+          rver=$(Rscript -e 'cat(R.version$major, sub("[.].*", "", R.version$minor), sep = ".")')
+          arch=$(Rscript -e 'cat(R.version$arch)')
+          url="https://antsx.r-universe.dev/bin/linux/${codename}-${arch}/${rver}/"
+          echo "Using ${url}"
+          rprof=$(Rscript -e 'cat(file.path(R.home("etc"), "Rprofile.site"))')
+          echo "options(repos = c(antsx_bin = \"${url}\", getOption(\"repos\")))" | sudo tee -a "${rprof}"
+          Rscript -e 'print(getOption("repos"))'
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
