@@ -115,6 +115,11 @@
 * Added GitHub Actions `R-CMD-check`, which installs the needed FSL tools
   from the FSL conda channel on Linux and macOS. Removed Travis CI.
 * Added `testthat` tests; they need `testthat` 3.1.8 or later.
+* `LazyDataCompression` is now `gzip` instead of `xz`: compressing the
+  546 MB `big_rf_modlist` forest with xz took about 10 minutes of every
+  install, build and check.
+* Removed `neurobase` and `fslr` from `Remotes` (the CRAN releases meet the
+  required versions) and `extrantsr` (installed from r-universe).
 * DeepBleed examples are now `\dontrun{}`, as they need Python/TensorFlow
   and external downloads.
 * Added package anchors to cross-package Rd links.

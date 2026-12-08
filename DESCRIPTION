@@ -32,11 +32,8 @@ Suggests:
     reticulate,
     testthat (>= 3.1.8)
 LazyData: TRUE
-LazyDataCompression: xz
+LazyDataCompression: gzip
 Remotes: 
-    muschellij2/neurobase, 
-    muschellij2/extrantsr, 
-    muschellij2/fslr,
     muschellij2/dcmtk,
     muschellij2/dcm2niir
 VignetteBuilder: knitr
