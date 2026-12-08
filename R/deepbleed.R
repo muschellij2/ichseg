@@ -169,4 +169,5 @@ register_deepbleed = function(
     template_space = temp_space,
     registration = reg
   )
+  return(L)
 }

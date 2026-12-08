@@ -41,19 +41,19 @@ dimensions}
 \item{...}{Additional parameters passed to \code{\link{dcm2nii}}}
 
 \item{cleanup}{delete any temporary directories created during conversion,
-overrides `dcm2nii` cleanup option.}
+overrides \code{dcm2nii} cleanup option.}
 
 \item{ignore_roi_if_multiple}{additional argument to pass to
-[dcm2niir::check_dcm2nii()] to remove ROI overlays if present}
+\code{\link[dcm2niir:check_dcm2nii]{dcm2niir::check_dcm2nii()}} to remove ROI overlays if present}
 
-\item{fail_on_error}{if the exit code from [dcm2niir::dcm2nii] is not
-`0` and `fail_on_error = TRUE`, function will error out}
+\item{fail_on_error}{if the exit code from \link[dcm2niir:dcm2nii]{dcm2niir::dcm2nii} is not
+\code{0} and \code{fail_on_error = TRUE}, function will error out}
 
-\item{uncorrected}{passed to [dcm2niir::check_dcm2nii()] to grab the
-"uncorrected" scan.  Do not use unless you understand the `dcm2niix`
+\item{uncorrected}{passed to \code{\link[dcm2niir:check_dcm2nii]{dcm2niir::check_dcm2nii()}} to grab the
+"uncorrected" scan.  Do not use unless you understand the \code{dcm2niix}
 correction process.}
 
-\item{out}{output from [ct_dcm2nii]}
+\item{out}{output from \code{\link[dcm2niir:dcm2nii]{dcm2niir::dcm2nii()}}}
 }
 \value{
 A list or singular \code{nifti} image

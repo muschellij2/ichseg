@@ -68,7 +68,7 @@ ich_predict = function(df,
     warning("NAs or missing in DF, removing")
     for (icn in seq(ncol(df))) {
       x = df[, icn]
-      if (!(class(x) %in% c("factor", "character"))) {
+      if (!inherits(x, c("factor", "character"))) {
         x[ !is.finite(x) ] = 0
       }
       df[, icn] = x
@@ -81,12 +81,11 @@ ich_predict = function(df,
   if (shiny) {
     shiny::incProgress(message = msg)
   }
-  env = as.environment("package:ichseg")
 
   # Getting modlist for model and cutoff
   if (is.null(model_list)) {
     modlist.name = paste0(model, "_modlist")
-    modlist = env[[modlist.name]]
+    modlist = getExportedValue("ichseg", modlist.name)
   } else {
     modlist = model_list
   }
@@ -98,7 +97,7 @@ ich_predict = function(df,
   # Getting smoothed cutoff
   if (is.null(smoothed_cutoffs)) {
     smoothed_name = paste0("smoothed_", model, "_cutoffs")
-    scutoffs = env[[smoothed_name]]
+    scutoffs = getExportedValue("ichseg", smoothed_name)
   } else {
     scutoffs = smoothed_cutoffs
   }

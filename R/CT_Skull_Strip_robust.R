@@ -449,6 +449,13 @@ CT_Skull_Strip_smooth = function(
     val = 1024
     img = check_nifti(img, allow.array = TRUE)
     img = img + val
+    # use the CT_Skull_Strip_robust defaults if not specified
+    if (is.null(args$lthresh)) {
+      args$lthresh = formals(CT_Skull_Strip_robust)$lthresh
+    }
+    if (is.null(args$uthresh)) {
+      args$uthresh = formals(CT_Skull_Strip_robust)$uthresh
+    }
     args$lthresh = args$lthresh + val
     args$uthresh = args$uthresh + val
     mb = args$mask_to_background
@@ -483,7 +490,11 @@ CT_Skull_Strip_smooth = function(
   ss = do.call(CT_Skull_Strip_robust, args = args)
   # read in the mask
   if (add_1024) {
-    mask = sub("[.]nii", "_Mask.nii", outfile)
+    mask = args$maskfile
+    if (is.null(mask)) {
+      mask = paste0(nii.stub(outfile), "_Mask")
+    }
+    mask = paste0(nii.stub(mask), get.imgext())
     mask = readnii(mask)
     # remove the 1024
     if (mb) {
@@ -495,9 +506,8 @@ CT_Skull_Strip_smooth = function(
     }
     writenii(ss, outfile)
   }
-  if (retimg) {
-    return(ss)
-  } else {
+  if (add_1024 && !retimg) {
     return(outfile)
   }
+  return(ss)
 }

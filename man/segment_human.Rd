@@ -15,8 +15,8 @@ segment_human(img, adder = 1025, lthresh = -300, verbose = TRUE, smooth = TRUE)
 
 \item{verbose}{Print diagnostic messages}
 
-\item{smooth}{smooth the image using `Perona-Malik` smoother,
-see [extrantsr::oMath]}
+\item{smooth}{smooth the image using \code{Perona-Malik} smoother,
+see \link[extrantsr:oMath]{extrantsr::oMath}}
 }
 \value{
 List of smoothed image, body, adder

@@ -47,7 +47,7 @@ dil_ero = function(file,
   ind = which(img > 0, arr.ind = TRUE)
   ind = ind[ (ind[, "dim3"] %in% c(1, dimg[3])) |
                (ind[, "dim1"] %in% c(1, dimg[1])) |
-               (ind[, "dim2"] %in% c(1, dimg[2])) ,]
+               (ind[, "dim2"] %in% c(1, dimg[2])), , drop = FALSE]
   nind = nrow(ind)
 
   is.wholenumber <- function(x, tol = .Machine$double.eps^0.5) {

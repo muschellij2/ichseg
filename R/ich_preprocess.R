@@ -157,7 +157,7 @@ ich_cnn_preprocess = function(
   args = list(...)
   nargs = names(args)
   if ("skull_strip" %in% nargs) {
-    skull_strip = args$robust
+    skull_strip = args$skull_strip
     if (!skull_strip) {
       warning("ich_cnn_preprocess needs skull_strip = TRUE")
     }

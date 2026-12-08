@@ -125,7 +125,7 @@ to \code{\link{remove_neck}}}
 \item{smooth_before_threshold}{Should the image be smoothed before
 thresholding?  This can be useful for bone-window scans.}
 
-\item{add_1024}{Adding 1024 to the image *before* running the skull
+\item{add_1024}{Adding 1024 to the image \emph{before} running the skull
 stripping.  The values are subtracted after.  This has interplay with
 \code{mask_to_background}}
 }
@@ -145,7 +145,7 @@ below the transformed
 skull stripped template to remove neck slices.  The neck-removed
 image is
 then skull stripped using defaults in \code{\link{CT_Skull_Strip}}.
- A new
+A new
 center of gravity is estiamted using \code{\link{cog}}, then the
 image is
 skull stripped again using the new cog and the smoothness factor

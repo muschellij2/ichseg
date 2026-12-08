@@ -63,6 +63,8 @@ CT_Skull_Stripper_mask <- function(
   if (retimg) {
     mask = readnii(maskfile,
                    reorient = reorient)
+  } else {
+    mask = maskfile
   }
   L = list(ss_image = res,
            mask = mask)

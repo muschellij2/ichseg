@@ -1,5 +1,139 @@
+# ichseg 0.21.1
+
+## Bug fixes
+
+* `ct_process_dcm2nii()` (and `ct_dcm2nii()`) read every converted file
+  in each iteration, instead of only the current file. With more than one
+  output file, every element of the result was a list of all images. Each
+  file is now read once.
+* `ct_process_dcm2nii()` no longer sets a broken `names` attribute on a
+  single `nifti` result; the file names are still in `attr(img, "files")`.
+* `ct_dcm2nii(cleanup = TRUE)` no longer fails if the `copy_files` default of
+  `dcm2niir::dcm2nii()` cannot be found.
+* `segment_ct_head()` returned the input image instead of the masked head
+  image.
+* `ich_cnn_preprocess()` checked `robust` instead of `skull_strip` when
+  `skull_strip` was passed.
+* `CT_Skull_Stripper_mask(retimg = FALSE)` errored because `mask` was never
+  defined. It now returns the mask file name.
+* `CT_Skull_Strip_smooth(add_1024 = TRUE)` no longer gives empty thresholds
+  when `lthresh`/`uthresh` are not specified (the defaults of
+  `CT_Skull_Strip_robust()` are used). It also respects a user-specified
+  `maskfile`.
+* `CT_Skull_Strip_smooth(retimg = FALSE)` errored when `add_1024 = FALSE`
+  because `outfile` was not defined.
+* `get_neighbors()` (used by `local_moment()` and `make_predictors()`) did not
+  replace neighbors that wrapped around the lower edge of the image with
+  `rep.value`, due to an operator precedence bug. This can change predictor
+  values for voxels at the image border only.
+* `make_predictors()` errored when it re-used a saved Perona-Malik image
+  (`overwrite = FALSE`). It also no longer runs an unused FSL smoothing of the
+  mask.
+* `ich_predict()` now gets the models and cutoffs from the namespace, so it
+  works when `ichseg` is not attached (e.g. `ichseg::ich_segment()`).
+* `ich_segment()`/`ich_process_predictors()` errored with `shiny = TRUE` and
+  `verbose = FALSE`, and errored reading saved images when `roi = NULL`.
+* `dil_ero()` no longer fails when only one voxel of the mask touches the
+  image edge.
+* `register_deepbleed()` explicitly returns its result.
+
+## Other changes
+
+* Added GitHub Actions `R-CMD-check`, which installs the needed FSL tools
+  from the FSL conda channel on Linux and macOS. Removed Travis CI.
+* Added `testthat` tests.
+* Removed `ANTsX/ANTsRCore` from `Remotes`, as it is not a direct dependency
+  and binaries are available from <https://antsx.r-universe.dev>.
+* Documentation generated with `roxygen2` 8.1.1, with markdown enabled so
+  links such as `[dcm2niir::check_dcm2nii()]` render correctly (and `%` is
+  escaped in the `est.cutoffs` docs).
+
+# ichseg 0.21.0
+
+* Added `ct_process_dcm2nii()` to process the output of
+  `dcm2niir::dcm2nii()` separately from the conversion.
+* Added `cleanup` argument to `ct_dcm2nii()` to remove temporary directories
+  created during conversion (requires `copy_files = TRUE`).
+* Requires `dcm2niir` (>= 0.8.1).
+* `ct_ear_mask()` no longer re-uses indices from the left ear for the right
+  ear if one side is not found in the registered mask.
+* `ct_dcm2nii()` reads images with `check_nifti(fast = TRUE)` and adds the
+  file names as the `"files"` attribute of the output.
+
+# ichseg 0.20.4
+
+* Added `fail_on_error` documentation to `ct_dcm2nii()`.
+
+# ichseg 0.20.3
+
+* Added `uncorrected` argument to `ct_dcm2nii()`, passed to
+  `dcm2niir::check_dcm2nii()`.
+* Requires `dcm2niir` (>= 0.8.0).
+
+# ichseg 0.20.2
+
+* `CT_Skull_Strip_robust()` now applies the final (filled) brain mask to the
+  original image rather than the intermediate skull-stripped image.
+
+# ichseg 0.20.1
+
+* Added `ignore_roi_if_multiple` and `fail_on_error` arguments to
+  `ct_dcm2nii()`. The `dcm2nii` exit code is stored in the
+  `"dcm2nii_result"` attribute of the output.
+
+# ichseg 0.20.0
+
+* Added `segment_human()` to segment the human (body) from a CT scan.
+* Added a `pkgdown` site.
+
+# ichseg 0.19.0
+
+* `ct_dcm2nii()` now passes `merge_files` to `dcm2nii()`; previously it was
+  always `TRUE`. A warning is given when `merge_files = FALSE`.
+* Added `ss.template.file` and `ss.template.mask` arguments to
+  `ich_preprocess()`, passed to `CT_Skull_Strip_robust()`.
+
+# ichseg 0.18.0
+
+* Added `interpolator` argument to `register_deepbleed()`.
+* Fixed import of `extrantsr::double_remove_neck()`.
+
+# ichseg 0.17.5
+
+* Added DeepBleed model: `download_deepbleed_model()`,
+  `load_deepbleed_model()`, `register_deepbleed()`, and
+  `predict_deepbleed()`, which use `reticulate`.
+
+# ichseg 0.17.4
+
+* Added `remover` argument to `CT_Skull_Strip_robust()`,
+  `CT_Skull_Strip_register()`, and `CT_Skull_Strip_smooth()` to use
+  `extrantsr::double_remove_neck()` for neck removal.
+* Fixed `retimg` handling in `CT_Skull_Strip_smooth()`.
+
+# ichseg 0.17.3.1
+
+* Removed `RNifti` dependency.
+
+# ichseg 0.17.3
+
+* `CT_Skull_Strip()` and `CT_Skull_Strip_robust()` error if there are no
+  positive values after thresholding.
+* Fixed neck removal in `CT_Skull_Strip_register()`.
+
+# ichseg 0.17.2
+
+* `CT_Skull_Strip_robust()` no longer overwrites the skull-stripped image
+  when re-running with a new center of gravity
+  (<https://github.com/muschellij2/ichseg/issues/2>).
+
+# ichseg 0.17.1
+
+* `ich_preprocess()` prints the registration step when `verbose = TRUE`.
+
 # ichseg 0.17.0
 
 * Added a `NEWS.md` file to track changes to the package.
 * Added `add_1024` argument to `CT_Skull_Strip_smooth` for adding 1024 
 before running.
+* Added `mask_to_background` argument to `CT_Skull_Strip_robust()`.

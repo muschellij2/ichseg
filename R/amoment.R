@@ -211,7 +211,7 @@ get_neighbors <- function(
     dimg.mat = matrix(dimg, ncol=prod(dimg), nrow = 3)
     for ( i in 1:nruns){
       all.ind2 = tall.ind + indices[i,]
-      outside = {all.ind2 < 1} + all.ind2 > dimg.mat
+      outside = (all.ind2 < 1) | (all.ind2 > dimg.mat)
       any.outside = colSums(outside) > 0
       mat[any.outside,i] = rep.value
     }

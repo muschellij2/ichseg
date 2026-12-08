@@ -49,8 +49,8 @@ ich_segment = function(img,
   # Making prediction images
   ##############################################################
   # grabbing the environment to extract exported stuff
+  msg = "# Running ich_predict"
   if (verbose) {
-    msg = "# Running ich_predict"
     message(msg)
   }
   if (shiny) {
@@ -93,8 +93,8 @@ ich_process_predictors = function(
     stop("FSL Path Not Found!")
   }
 
+  msg = "# Processing The Data"
   if (verbose) {
-    msg = "# Processing The Data"
     message(msg)
   }
   if (shiny) {
@@ -152,7 +152,7 @@ ich_process_predictors = function(
     }
   } else {
     timg = readnii(trans_fname)
-    if (file.exists(trans_roi_fname)) {
+    if (!is.null(trans_roi_fname) && file.exists(trans_roi_fname)) {
       troi = readnii(trans_roi_fname)
     } else {
       troi = NULL
@@ -171,8 +171,8 @@ ich_process_predictors = function(
   )
   rm(list = "preprocess"); gc()
 
+  msg = "# Making Predictors"
   if (verbose) {
-    msg = "# Making Predictors"
     message(msg)
   }
   if (shiny) {

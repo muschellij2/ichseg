@@ -17,7 +17,7 @@ est.cutoffs
 big_est.cutoffs
 }
 \description{
-A dataset containing the 0.5% and 99.5% quantiles for the empirical
+A dataset containing the 0.5\% and 99.5\% quantiles for the empirical
 distribution of training data for ICH segmentatino.
 }
 \keyword{datasets}

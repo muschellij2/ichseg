@@ -21,5 +21,5 @@ segment_ct_head = function(img, fill_size = 11) {
   mask = create_ct_head_mask(img, fill_size = fill_size)
   head_img = neurobase::mask_img(img + 1024, mask)
   head_img = head_img - 1024
-  return(img)
+  return(head_img)
 }

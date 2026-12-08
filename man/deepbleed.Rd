@@ -22,9 +22,9 @@ register_deepbleed(
 )
 }
 \arguments{
-\item{outdir}{Output directory for `DeepBleed` model}
+\item{outdir}{Output directory for \code{DeepBleed} model}
 
-\item{image}{image to segment using `DeepBleed` model}
+\item{image}{image to segment using \code{DeepBleed} model}
 
 \item{mask}{brain mask image}
 

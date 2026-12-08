@@ -1,0 +1,108 @@
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
+# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+name: R-CMD-check.yaml
+
+permissions: read-all
+
+concurrency:
+  group: R-CMD-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          # FSL is installed on Linux and macOS; it is not available on
+          # Windows, so FSL-dependent tests are skipped there.
+          - {os: macos-latest,   r: 'release'}
+          - {os: windows-latest, r: 'release'}
+          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+      RGL_USE_NULL: TRUE
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Install the minimal set of FSL tools that ichseg/fslr need
+      # (bet/bet2, fslmaths, fslstats, fslswapdim, fslorient, ...)
+      # from the official FSL conda channel, rather than the full
+      # multi-GB FSL installer.
+      - name: Install FSL (conda)
+        if: runner.os != 'Windows'
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: fsl
+          condarc: |
+            channels:
+              - https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public/
+              - conda-forge
+            channel_priority: strict
+          create-args: >-
+            fsl-base
+            fsl-avwutils
+            fsl-bet2
+            fsl-misc_scripts
+            fsl-utils
+          cache-environment: true
+          post-cleanup: 'none'
+
+      - name: Set FSL environment variables
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          FSLDIR="${MAMBA_ROOT_PREFIX}/envs/fsl"
+          echo "FSLDIR=${FSLDIR}" >> "$GITHUB_ENV"
+          echo "FSLOUTPUTTYPE=NIFTI_GZ" >> "$GITHUB_ENV"
+          echo "FSLMULTIFILEQUIT=TRUE" >> "$GITHUB_ENV"
+          echo "${FSLDIR}/bin" >> "$GITHUB_PATH"
+
+      - name: Check FSL
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          echo "FSLDIR: ${FSLDIR}"
+          which fslmaths bet2 bet fslstats fslswapdim fslorient
+          fslmaths 2>&1 | head -n 3 || true
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: true
+          # ANTsR/ANTsRCore/ITKR binaries (avoids compiling ITK/ANTs)
+          extra-repositories: 'https://antsx.r-universe.dev https://muschellij2.r-universe.dev'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - name: Check FSL from R
+        if: runner.os != 'Windows'
+        shell: Rscript {0}
+        run: |
+          stopifnot(fslr::have.fsl())
+          print(try(fslr::fsl_version(), silent = TRUE))
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'

@@ -567,7 +567,7 @@ make_predictors <- function(img, mask, roi = NULL,
   addstub = "perona_malik"
   fname = make_fname(addstub)
   if (file.exists(fname) & !overwrite) {
-    dist.img = readnii(fname, reorient = FALSE)
+    pm_img = readnii(fname, reorient = FALSE)
   } else {
     pm_img = extrantsr::perona_malik(
       masked.img, n_iter = 10,
@@ -575,7 +575,6 @@ make_predictors <- function(img, mask, roi = NULL,
     if (save_imgs) {
       write_img(pm_img, addstub)
     }
-    rm(list = c("seg")); gc(); gc();
   }
   df$perona_malik = c(pm_img)
   rm(list = c("pm_img")); gc(); gc();
@@ -603,12 +602,6 @@ make_predictors <- function(img, mask, roi = NULL,
     if (file.exists(fname) & !overwrite) {
       smooth.img = readnii(fname, reorient = FALSE)
     } else {
-      smooth.mask = fslr::fsl_smooth(
-        file = mask,
-        sigma = sigma,
-        mask = NULL,
-        smooth_mask = FALSE,
-        verbose = verbose > 1)
       smooth.img = fslsmooth(img.fname, sigma=sigma,
                              mask = mask, retimg = TRUE,
                              outfile = fname,
@@ -694,7 +687,7 @@ make_predictors <- function(img, mask, roi = NULL,
 
   for (icn in seq(ncol(df))) {
     x = df[, icn]
-    if (!(class(x) %in% c("factor", "character"))) {
+    if (!inherits(x, c("factor", "character"))) {
       x[ !is.finite(x) ] = 0
     }
     df[, icn] = x
